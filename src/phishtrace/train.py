@@ -14,7 +14,7 @@ from phishtrace.features import clean_text, text_and_rule_features, text_feature
 from phishtrace.model import MODEL_PATH
 from phishtrace.parser import ParsedEmail
 from phishtrace.rules import run_all_rules
-from phishtrace.scorer import risk_level, score
+from phishtrace.scorer import combine, risk_level, score
 
 DATA_DIR = Path("data/raw")
 SAME_CAMPAIGN = 0.7
@@ -36,19 +36,33 @@ def find_campaigns(emails: list[ParsedEmail]) -> Sequence[int]:
 
 def cross_validate(
     model: Pipeline, samples: list[Sample], campaigns: Sequence[int]
-) -> Sequence[bool]:
+) -> list[float]:
     # near copies of one campaign on both sides would be testing on training data
     folds = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
     emails = [sample.email for sample in samples]
     labels = [sample.is_phishing for sample in samples]
-    return cross_val_predict(
-        model, emails, labels, groups=campaigns, cv=folds, n_jobs=5
+    chances = cross_val_predict(
+        model,
+        emails,
+        labels,
+        groups=campaigns,
+        cv=folds,
+        n_jobs=5,
+        method="predict_proba",
     )
+    return [float(phishing) for _, phishing in chances]
 
 
 def rules_predict(samples: list[Sample]) -> list[bool]:
     return [
         risk_level(score(run_all_rules(sample.email))) != "low" for sample in samples
+    ]
+
+
+def final_levels(samples: list[Sample], chances: list[float]) -> list[str]:
+    return [
+        risk_level(combine(score(run_all_rules(sample.email)), chance))
+        for sample, chance in zip(samples, chances)
     ]
 
 
@@ -82,8 +96,14 @@ def main() -> None:
     campaigns = find_campaigns(emails)
 
     report("rules only", samples, rules_predict(samples))
-    report("text only", samples, cross_validate(text_model, samples, campaigns))
-    report("text + rules", samples, cross_validate(combined, samples, campaigns))
+    text_chances = cross_validate(text_model, samples, campaigns)
+    report("text only", samples, [chance > 0.5 for chance in text_chances])
+    both_chances = cross_validate(combined, samples, campaigns)
+    report("text + rules", samples, [chance > 0.5 for chance in both_chances])
+
+    levels = final_levels(samples, text_chances)
+    report("final medium+", samples, [level != "low" for level in levels])
+    report("final high", samples, [level == "high" for level in levels])
 
     # rules added nothing on top of the text and the scorer already uses them
     text_model.fit(emails, labels)

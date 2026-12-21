@@ -7,6 +7,7 @@ from phishtrace.model import load_model, phishing_probability
 from phishtrace.parser import parse_email
 from phishtrace.train import (
     build_model,
+    final_levels,
     find_campaigns,
     report,
     rules_predict,
@@ -70,6 +71,15 @@ def test_top_words_point_the_right_way(emails, labels):
 
     assert "verify" in phishing
     assert "meeting" in legitimate
+
+
+def test_final_levels_use_both_sides():
+    bad_link = Sample(_email("http://192.168.1.1/login"), True, "phishing0")
+    plain = Sample(_email(LEGITIMATE), False, "hard_ham")
+
+    levels = final_levels([bad_link, plain, plain], [0.1, 0.1, 0.9])
+
+    assert levels == ["medium", "low", "high"]
 
 
 def test_rules_predict_and_report(capsys):

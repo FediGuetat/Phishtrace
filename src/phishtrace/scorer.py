@@ -17,6 +17,11 @@ def score(findings: list[Finding]) -> int:
     return min(100, sum(POINTS[severity] for severity in worst.values()))
 
 
+def combine(rule_points: int, probability: float) -> int:
+    # rules and model catch different things so the more worried one wins
+    return max(rule_points, round(probability * 100))
+
+
 def risk_level(points: int) -> str:
     # one strong sign alone is only medium it takes two to say high
     if points >= 60:

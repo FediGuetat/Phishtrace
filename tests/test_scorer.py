@@ -2,7 +2,7 @@ from pathlib import Path
 
 from phishtrace.parser import parse_email
 from phishtrace.rules import Finding, Severity, run_all_rules
-from phishtrace.scorer import risk_level, score
+from phishtrace.scorer import combine, risk_level, score
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -65,6 +65,12 @@ def test_score_is_capped_at_100():
     ]
 
     assert score(findings) == 100
+
+
+def test_combine_keeps_the_higher_side():
+    assert combine(40, 0.35) == 40
+    assert combine(0, 0.97) == 97
+    assert combine(0, 0.0) == 0
 
 
 def test_level_borders():
