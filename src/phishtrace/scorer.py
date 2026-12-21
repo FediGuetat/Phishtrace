@@ -1,14 +1,19 @@
 from phishtrace.rules import Finding, Severity
 
-# guesses for now step 3 tunes them with real data
+# started as guesses then held up on the real mail in step 3
 POINTS = {Severity.HIGH: 40, Severity.MEDIUM: 20, Severity.LOW: 10}
 
 
-def score(findings: list[Finding]) -> int:
+def worst_by_rule(findings: list[Finding]) -> dict[str, Severity]:
     # three bad links are one trick not three so each rule counts once
     worst = {}
     for finding in findings:
         worst[finding.name] = max(finding.severity, worst.get(finding.name, 0))
+    return worst
+
+
+def score(findings: list[Finding]) -> int:
+    worst = worst_by_rule(findings)
     return min(100, sum(POINTS[severity] for severity in worst.values()))
 
 
