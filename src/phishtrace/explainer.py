@@ -9,7 +9,8 @@ from phishtrace.analyzer import Analysis
 
 MODEL = "claude-opus-5-5"
 MAX_BODY = 4000
-MAX_LINKS = 20
+MAX_TEXT = 300
+MAX_ITEMS = 20
 
 SYSTEM = """You explain the result of a phishing scan to someone who is not technical.
 
@@ -43,25 +44,30 @@ def make_client() -> anthropic.Anthropic | None:
 
 
 def build_prompt(analysis: Analysis) -> str:
+    # every field is cut because the sender decides how long it is and we pay for it
     email = analysis.email
     scan = {
         "score": analysis.score,
         "level": analysis.level,
         "wording_score": round(analysis.probability * 100),
         "findings": [
-            {"severity": finding.severity.name, "detail": finding.detail}
-            for finding in analysis.findings
+            {"severity": finding.severity.name, "detail": finding.detail[:MAX_TEXT]}
+            for finding in analysis.findings[:MAX_ITEMS]
         ],
         "email": {
-            "from": email.sender,
-            "reply_to": email.reply_to,
-            "subject": email.subject,
+            "from": email.sender[:MAX_TEXT],
+            "reply_to": email.reply_to[:MAX_TEXT],
+            "subject": email.subject[:MAX_TEXT],
             "body": email.body[:MAX_BODY],
             "body_was_cut": len(email.body) > MAX_BODY,
             "links": [
-                {"text": link.text, "url": link.url} for link in email.links[:MAX_LINKS]
+                {"text": link.text[:MAX_TEXT], "url": link.url[:MAX_TEXT]}
+                for link in email.links[:MAX_ITEMS]
             ],
-            "attachments": [attachment.filename for attachment in email.attachments],
+            "attachments": [
+                attachment.filename[:MAX_TEXT]
+                for attachment in email.attachments[:MAX_ITEMS]
+            ],
         },
     }
     # without this an email could write its own closing tag and escape the block
