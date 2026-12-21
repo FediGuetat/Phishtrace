@@ -10,11 +10,13 @@ requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.23",
     "beautifulsoup4>=4.12",
+    "fastapi>=0.168",
     "joblib>=1.4",
     "pydantic>=2",
     "python-dotenv>=1",
     "scikit-learn>=1.5",
     "scipy>=1.13",
+    "uvicorn>=0.58",
 ]
 
 [project.optional-dependencies]
