@@ -55,6 +55,12 @@ def test_html_part_preferred_over_plain():
     assert "newsletter" not in parsed.body
 
 
+def test_unknown_charset_does_not_crash():
+    raw = b"Content-Type: text/html; charset=iso-7163-9\n\n<p>Verify now</p>"
+
+    assert parse_email(raw).body == "Verify now"
+
+
 def test_windows_line_endings_are_normalized():
     parsed = parse_email(b"From: a@example.com\r\n\r\nLine one\r\nLine two\r\n")
 

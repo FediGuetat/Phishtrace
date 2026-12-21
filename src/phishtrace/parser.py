@@ -66,11 +66,20 @@ def _extract_content(message: EmailMessage) -> tuple[str, list[Link]]:
     if part is None:
         return "", []
 
-    content = part.get_content().replace("\r\n", "\n")
+    content = _part_text(part).replace("\r\n", "\n")
     if part.get_content_type() == "text/html":
         soup = BeautifulSoup(content, "html.parser")
         return _html_to_text(soup), _html_links(soup)
     return content, _plain_links(content)
+
+
+def _part_text(part: EmailMessage) -> str:
+    try:
+        return part.get_content()
+    except LookupError:
+        # phishing mail uses made up charsets and python refuses to decode them
+        payload = part.get_payload(decode=True) or b""
+        return payload.decode("utf-8", errors="replace")
 
 
 def _html_to_text(soup: BeautifulSoup) -> str:
