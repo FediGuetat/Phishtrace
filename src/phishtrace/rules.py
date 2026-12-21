@@ -171,17 +171,23 @@ def check_lookalike_domain(email: ParsedEmail) -> list[Finding]:
     findings = []
     # dedupe but keep the order
     for domain in dict.fromkeys(domains):
-        if not domain or _is_official(domain):
-            continue
-        if any(label.startswith("xn--") for label in domain.split(".")):
-            detail = f"{domain} uses punycode which can hide lookalike letters"
-            findings.append(Finding("lookalike_domain", Severity.HIGH, detail))
-            continue
-        brand = _hidden_brand(domain)
-        if brand:
-            detail = f"{domain} looks like {brand}"
-            findings.append(Finding("lookalike_domain", Severity.HIGH, detail))
+        finding = check_domain(domain)
+        if finding:
+            findings.append(finding)
     return findings
+
+
+def check_domain(domain: str) -> Finding | None:
+    if not domain or _is_official(domain):
+        return None
+    if any(label.startswith("xn--") for label in domain.split(".")):
+        detail = f"{domain} uses punycode which can hide lookalike letters"
+        return Finding("lookalike_domain", Severity.HIGH, detail)
+    brand = _hidden_brand(domain)
+    if brand:
+        detail = f"{domain} looks like {brand}"
+        return Finding("lookalike_domain", Severity.HIGH, detail)
+    return None
 
 
 def check_suspicious_urls(email: ParsedEmail) -> list[Finding]:
@@ -212,6 +218,23 @@ def check_url(url: str) -> list[Finding]:
     if host in SHORTENERS:
         detail = f"link uses the shortener {host} so the real target is hidden"
         findings.append(Finding("suspicious_url", Severity.MEDIUM, detail))
+    return findings
+
+
+def check_link(url: str) -> list[Finding]:
+    # people paste paypal.com without the http part
+    url = url.strip()
+    if "://" not in url:
+        url = "http://" + url
+    host = _host(url)
+    is_web = url.lower().startswith(("http://", "https://"))
+    if not is_web or not ("." in host or _is_ip(host)):
+        raise ValueError("not a web address")
+
+    findings = check_url(url)
+    lookalike = check_domain(host)
+    if lookalike:
+        findings.append(lookalike)
     return findings
 
 

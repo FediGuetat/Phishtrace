@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from phishtrace.analyzer import analyze
 from phishtrace.explainer import explain, make_client
 from phishtrace.model import load_model
+from phishtrace.parser import parse_email
 
 
 def main() -> None:
@@ -13,7 +14,8 @@ def main() -> None:
         sys.exit("usage: python -m phishtrace email.eml")
     load_dotenv()
 
-    analysis = analyze(Path(sys.argv[1]).read_bytes(), load_model())
+    email = parse_email(Path(sys.argv[1]).read_bytes())
+    analysis = analyze(email, load_model())
     print(f"score {analysis.score}/100 ({analysis.level})")
     for finding in analysis.findings:
         print(f"- {finding.severity.name.lower()}: {finding.detail}")

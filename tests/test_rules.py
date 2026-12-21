@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from phishtrace.parser import parse_email
 from phishtrace.rules import (
     Finding,
@@ -8,6 +10,7 @@ from phishtrace.rules import (
     check_auth_failure,
     check_brand_impersonation,
     check_dangerous_attachments,
+    check_link,
     check_link_mismatch,
     check_lookalike_domain,
     check_reply_to_mismatch,
@@ -453,3 +456,17 @@ def test_upper_case_result_is_found():
 
     findings = check_auth_failure(email)
     assert [f.severity for f in findings] == [Severity.HIGH]
+
+
+def test_check_link_works_without_a_scheme():
+    findings = check_link(" paypa1.com/login ")
+
+    assert [finding.name for finding in findings] == ["lookalike_domain"]
+
+
+@pytest.mark.parametrize(
+    "text", ["", "hello", "javascript:alert(1)", "ftp://a.com", "http://[bad"]
+)
+def test_check_link_refuses_other_text(text):
+    with pytest.raises(ValueError):
+        check_link(text)

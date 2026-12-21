@@ -2,7 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from phishtrace.analyzer import analyze
+from phishtrace.analyzer import analyze, analyze_link
+from phishtrace.parser import parse_email
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -16,9 +17,9 @@ class FakeModel:
 
 
 def test_rules_alone_can_raise_the_score():
-    raw = (FIXTURES / "simple.eml").read_bytes()
+    email = parse_email((FIXTURES / "simple.eml").read_bytes())
 
-    analysis = analyze(raw, FakeModel(0.1))
+    analysis = analyze(email, FakeModel(0.1))
 
     assert analysis.level == "high"
     assert analysis.probability == pytest.approx(0.1)
@@ -26,8 +27,22 @@ def test_rules_alone_can_raise_the_score():
 
 
 def test_model_alone_can_raise_the_score():
-    analysis = analyze(b"From: a@example.com\n\nHello", FakeModel(0.8))
+    email = parse_email(b"From: a@example.com\n\nHello")
+
+    analysis = analyze(email, FakeModel(0.8))
 
     assert analysis.findings == []
     assert analysis.score == 80
     assert analysis.level == "high"
+
+
+def test_link_with_two_tricks_scores_both():
+    analysis = analyze_link("http://support@paypa1.com/login")
+
+    names = [finding.name for finding in analysis.findings]
+    assert names == ["suspicious_url", "lookalike_domain"]
+    assert analysis.level == "high"
+
+
+def test_normal_link_is_low():
+    assert analyze_link("www.paypal.com").level == "low"
