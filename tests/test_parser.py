@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from phishtrace.parser import Attachment, AuthResults, Link, parse_email
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -160,3 +162,13 @@ def test_auth_values_are_lowercased():
     parsed = parse_email(b"Authentication-Results: mx; SPF=Pass\n\nHi")
 
     assert parsed.auth.spf == "pass"
+
+
+@pytest.mark.parametrize("charset", ["utf-7", "undefined"])
+def test_body_can_always_be_written_as_utf8(charset):
+    raw = f"Content-Type: text/plain; charset={charset}\n\n+2AA- hello"
+
+    email = parse_email(raw.encode())
+
+    assert "hello" in email.body
+    email.body.encode("utf-8")

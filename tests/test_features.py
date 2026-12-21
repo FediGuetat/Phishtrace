@@ -1,3 +1,5 @@
+import time
+
 from phishtrace.features import clean_text, rule_severities, text_features
 from phishtrace.parser import parse_email
 
@@ -33,3 +35,12 @@ def test_vocabulary_has_no_numbers_or_dataset_names():
     vectorizer = text_features().fit(emails)
 
     assert set(vectorizer.get_feature_names_out()) == {"dear", "verify", "account"}
+
+
+def test_clean_text_is_fast_on_one_long_word():
+    # this took minutes when the pattern could start inside a word
+    started = time.perf_counter()
+
+    clean_text(_email("a" * 100_000))
+
+    assert time.perf_counter() - started < 5

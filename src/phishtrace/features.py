@@ -10,7 +10,8 @@ from phishtrace.rules import run_all_rules
 from phishtrace.scorer import worst_by_rule
 
 URL = re.compile(r"(https?://|www\.)\S+")
-ADDRESS = re.compile(r"\S+@\S+")
+# only starts at a new word or one long line takes minutes to scan
+ADDRESS = re.compile(r"(?<!\S)\S+@\S+")
 
 # names of the people and lists the training mail came from
 DATASET_WORDS = ["jose", "monkey", "spamassassin", "ilug"]

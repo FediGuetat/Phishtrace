@@ -75,11 +75,16 @@ def _extract_content(message: EmailMessage) -> tuple[str, list[Link]]:
 
 def _part_text(part: EmailMessage) -> str:
     try:
-        return part.get_content()
-    except LookupError:
+        return _clean(part.get_content())
+    except (LookupError, UnicodeError):
         # phishing mail uses made up charsets and python refuses to decode them
         payload = part.get_payload(decode=True) or b""
         return payload.decode("utf-8", errors="replace")
+
+
+def _clean(text: str) -> str:
+    # utf-7 mail can hold half characters that crash everything that writes utf-8
+    return text.encode("utf-8", errors="replace").decode("utf-8")
 
 
 def _html_to_text(soup: BeautifulSoup) -> str:
