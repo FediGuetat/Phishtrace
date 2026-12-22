@@ -2,7 +2,15 @@ import mailbox
 
 import pytest
 
-from phishtrace.dataset import Sample, load_emails, remove_duplicates
+from phishtrace.dataset import (
+    MAX_PER_SENDER,
+    Sample,
+    is_english,
+    limit_per_sender,
+    load_emails,
+    organization,
+    remove_duplicates,
+)
 from phishtrace.parser import parse_email
 
 
@@ -39,6 +47,35 @@ def test_missing_mbox_fails_loudly(tmp_path):
     with pytest.raises(mailbox.NoSuchMailboxError):
         load_emails(path)
     assert not path.exists()
+
+
+def test_one_sender_cannot_flood_the_data():
+    shop = [f"From: news@mail.shop.de\n\n{i}".encode() for i in range(50)]
+    friend = b"From: a@friend.com\n\nhi"
+
+    picked = limit_per_sender([*shop, friend])
+
+    assert len(picked) == MAX_PER_SENDER + 1
+    assert friend in picked
+
+
+def test_organization_ignores_the_subdomain():
+    assert organization("Shop <news@mail.shop.de>") == "shop.de"
+
+
+def test_own_mail_keeps_only_english(tmp_path):
+    path = tmp_path / "own.mbox"
+    box = mailbox.mbox(path)
+    box.add(b"From: a@shop.de\nSubject: en\n\nThank you for your order with us")
+    box.add(b"From: b@laden.de\nSubject: de\n\nDie Ware ist mit der Post da")
+    box.close()
+
+    assert [email.subject for email in load_emails(path, is_own=True)] == ["en"]
+    assert len(load_emails(path)) == 2
+
+
+def test_french_is_not_english():
+    assert not is_english("Votre colis est en attente pour vous")
 
 
 def test_same_text_with_other_numbers_is_a_duplicate():

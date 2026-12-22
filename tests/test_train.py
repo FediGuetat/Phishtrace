@@ -9,7 +9,9 @@ from phishtrace.train import (
     build_model,
     final_levels,
     find_campaigns,
+    find_groups,
     report,
+    report_sources,
     rules_predict,
     top_words,
 )
@@ -64,6 +66,18 @@ def test_near_copies_are_one_campaign():
     assert first != other
 
 
+def test_own_mail_is_grouped_by_sender():
+    news = parse_email(b"From: a@news.shop.de\n\nBig winter sale today")
+    order = parse_email(b"From: b@shop.de\n\nYour receipt number")
+    samples = [
+        Sample(news, False, "own"),
+        Sample(_email(PHISHING), True, "phishing0"),
+        Sample(order, False, "own"),
+    ]
+
+    assert find_groups(samples) == ["shop.de", "campaign 0", "shop.de"]
+
+
 def test_top_words_point_the_right_way(emails, labels):
     model = build_model(text_features()).fit(emails, labels)
 
@@ -80,6 +94,14 @@ def test_final_levels_use_both_sides():
     levels = final_levels([bad_link, plain, plain], [0.1, 0.1, 0.9])
 
     assert levels == ["medium", "low", "high"]
+
+
+def test_report_sources_shows_each_source(capsys):
+    own = Sample(_email(LEGITIMATE), False, "own")
+
+    report_sources([own, own], ["low", "high"])
+
+    assert "medium+ 0.500  high 0.500" in capsys.readouterr().out
 
 
 def test_rules_predict_and_report(capsys):

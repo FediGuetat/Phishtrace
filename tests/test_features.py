@@ -23,6 +23,13 @@ def test_clean_text_includes_the_subject():
     assert "urgent" in clean_text(_email("hello", subject="URGENT"))
 
 
+def test_clean_text_hides_the_owner_name():
+    text = clean_text(_email("DearFedi, your parcel is here fediguetat99"))
+
+    assert "fedi" not in text
+    assert "parcel" in text
+
+
 def test_rule_severities_keeps_the_worst_per_rule():
     email = _email("open https://bit.ly/x or http://192.168.1.1/login")
 

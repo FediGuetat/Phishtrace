@@ -28,12 +28,17 @@ class LinkAnalysis:
 def analyze(email: ParsedEmail, model: Pipeline) -> Analysis:
     findings = run_all_rules(email)
     probability = phishing_probability(model, email)
-    points = combine(score(findings), probability)
     verified = is_verified_brand(email)
+    points = final_score(findings, probability, verified)
+    return Analysis(email, findings, probability, points, risk_level(points), verified)
+
+
+def final_score(findings: list[Finding], probability: float, verified: bool) -> int:
+    points = combine(score(findings), probability)
     # any trick found by a rule cancels the trust
     if verified and not findings:
-        points = trust_sender(points)
-    return Analysis(email, findings, probability, points, risk_level(points), verified)
+        return trust_sender(points)
+    return points
 
 
 def analyze_link(url: str) -> LinkAnalysis:

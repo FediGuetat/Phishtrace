@@ -15,13 +15,16 @@ ADDRESS = re.compile(r"(?<!\S)\S+@\S+")
 
 # names of the people and lists the training mail came from
 DATASET_WORDS = ["jose", "monkey", "spamassassin", "ilug"]
+# usernames glue the name to other letters so whole words are not enough
+OWNER_NAME = re.compile(r"\b\w*(?:fedi|guetat|fettii)\w*")
 
 
 def clean_text(email: ParsedEmail) -> str:
     text = f"{email.subject} {email.body}".lower()
     # real addresses would teach it who got the mail not what phishing looks like
     text = URL.sub(" someurl ", text)
-    return ADDRESS.sub(" someaddress ", text)
+    text = ADDRESS.sub(" someaddress ", text)
+    return OWNER_NAME.sub(" ", text)
 
 
 def rule_severities(email: ParsedEmail) -> dict[str, int]:
