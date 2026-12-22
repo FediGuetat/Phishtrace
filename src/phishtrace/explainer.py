@@ -7,7 +7,8 @@ from pydantic import BaseModel, ValidationError
 
 from phishtrace.analyzer import Analysis
 
-MODEL = "claude-opus-5-5"
+# the score is already done so a small cheap model is enough
+MODEL = "claude-haiku-5-5"
 MAX_BODY = 4000
 MAX_TEXT = 300
 MAX_ITEMS = 20
@@ -78,16 +79,13 @@ def build_prompt(analysis: Analysis) -> str:
 def explain(client: anthropic.Anthropic, analysis: Analysis) -> Explanation | None:
     # the score works without this so a failed call never breaks the analysis
     try:
-        response = client.beta.messages.parse(
+        response = client.messages.parse(
             model=MODEL,
             max_tokens=8000,
             system=SYSTEM,
             messages=[{"role": "user", "content": build_prompt(analysis)}],
             output_format=Explanation,
             output_config={"effort": "low"},
-            # phishing text can trip the safety filter so let another model retry
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
             timeout=30,
         )
     except (anthropic.AnthropicError, ValidationError) as error:
