@@ -10,3 +10,5 @@ dist/
 CLAUDE.md
 data/
 models/
+
+node_modules/
