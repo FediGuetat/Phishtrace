@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from phishtrace.analyzer import Analysis
 
 # free but google may train on what we send so only use it with made up emails
-MODEL = "gemini-3.8-flash"
+MODEL = "gemini-3.5-flash-lite"
 TIMEOUT_MS = 30_000
 MAX_BODY = 4000
 MAX_TEXT = 300
