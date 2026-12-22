@@ -43,8 +43,8 @@ BRANDS = {
     "linkedin": ["linkedin.com"],
 }
 
-# anybody can open a mailbox here so these prove nothing about the sender
-PUBLIC_MAIL_DOMAINS = ["outlook.com", "live.com", "icloud.com"]
+# anybody can send from here so these prove nothing about the sender
+PUBLIC_MAIL_DOMAINS = ["outlook.com", "live.com", "icloud.com", "groups.google.com"]
 
 LOOKALIKES = [("rn", "m"), ("vv", "w"), ("0", "o"), ("1", "l")]
 

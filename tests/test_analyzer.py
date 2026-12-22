@@ -63,6 +63,7 @@ def test_real_company_gets_a_lower_score(probability, score, level):
         {"dmarc": "none"},
         {"sender": "shipment@amazon.de.evil.ru"},
         {"sender": "amazon@outlook.com"},
+        {"sender": "invite@groups.google.com"},
         {"link": "paypa1.com/login"},
     ],
 )
