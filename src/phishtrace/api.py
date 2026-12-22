@@ -40,6 +40,7 @@ class EmailResponse(BaseModel):
     score: int
     level: str
     probability: float
+    verified_sender: bool
     sender: str
     subject: str
     findings: list[FindingResult]
@@ -128,6 +129,7 @@ def analyze_email(
         score=analysis.score,
         level=analysis.level,
         probability=analysis.probability,
+        verified_sender=analysis.verified_sender,
         sender=email.sender,
         subject=email.subject,
         findings=_finding_results(analysis.findings),

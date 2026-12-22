@@ -22,6 +22,12 @@ def combine(rule_points: int, probability: float) -> int:
     return max(rule_points, round(probability * 100))
 
 
+def trust_sender(points: int) -> int:
+    # real companies also send text from strangers like a fake paypal invoice
+    # so a high score only drops to medium
+    return min(points, 40 if points >= 60 else 20)
+
+
 def risk_level(points: int) -> str:
     # one strong sign alone is only medium it takes two to say high
     if points >= 60:

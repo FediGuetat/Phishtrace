@@ -36,6 +36,7 @@ def test_analyze_returns_the_full_result(client):
 
     assert result["level"] == "high"
     assert result["probability"] == 0.1
+    assert result["verified_sender"] is False
     assert "paypa1-security.com" in result["sender"]
     assert result["findings"][0].keys() == {"name", "severity", "detail"}
     assert "high" in [finding["severity"] for finding in result["findings"]]

@@ -4,8 +4,8 @@ from sklearn.pipeline import Pipeline
 
 from phishtrace.model import phishing_probability
 from phishtrace.parser import ParsedEmail
-from phishtrace.rules import Finding, check_link, run_all_rules
-from phishtrace.scorer import combine, risk_level, score
+from phishtrace.rules import Finding, check_link, is_verified_brand, run_all_rules
+from phishtrace.scorer import combine, risk_level, score, trust_sender
 
 
 @dataclass
@@ -15,6 +15,7 @@ class Analysis:
     probability: float
     score: int
     level: str
+    verified_sender: bool
 
 
 @dataclass
@@ -28,7 +29,11 @@ def analyze(email: ParsedEmail, model: Pipeline) -> Analysis:
     findings = run_all_rules(email)
     probability = phishing_probability(model, email)
     points = combine(score(findings), probability)
-    return Analysis(email, findings, probability, points, risk_level(points))
+    verified = is_verified_brand(email)
+    # any trick found by a rule cancels the trust
+    if verified and not findings:
+        points = trust_sender(points)
+    return Analysis(email, findings, probability, points, risk_level(points), verified)
 
 
 def analyze_link(url: str) -> LinkAnalysis:

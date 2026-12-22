@@ -20,7 +20,7 @@ ANSWER = {
 def _analysis(body="Verify now"):
     email = parse_email(f"Subject: Urgent\n\n{body}".encode())
     finding = Finding("link_mismatch", Severity.HIGH, "link shows a but goes to b")
-    return Analysis(email, [finding], 0.7, 70, "high")
+    return Analysis(email, [finding], 0.7, 70, "high", False)
 
 
 def _reply(answer, finish_reason="STOP"):
@@ -124,7 +124,16 @@ def test_api_error_gives_none(fake_api, status):
     assert explain(fake_api(error, status=status), _analysis()) is None
 
 
-def test_timeout_gives_none(fake_api):
+def test_busy_model_is_asked_again(fake_api, monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
+    error = {"error": {"code": 503, "message": "busy", "status": "UNAVAILABLE"}}
+
+    assert explain(fake_api(error, status=503), _analysis()) is None
+    assert len(fake_api.requests) == 3
+
+
+def test_timeout_gives_none(fake_api, monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
     client = fake_api(None, error=httpx2.ReadTimeout("slow"))
 
     assert explain(client, _analysis()) is None

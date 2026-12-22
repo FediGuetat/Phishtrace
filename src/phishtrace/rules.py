@@ -43,6 +43,9 @@ BRANDS = {
     "linkedin": ["linkedin.com"],
 }
 
+# anybody can open a mailbox here so these prove nothing about the sender
+PUBLIC_MAIL_DOMAINS = ["outlook.com", "live.com", "icloud.com"]
+
 LOOKALIKES = [("rn", "m"), ("vv", "w"), ("0", "o"), ("1", "l")]
 
 SHORTENERS = {
@@ -310,6 +313,13 @@ def check_auth_failure(email: ParsedEmail) -> list[Finding]:
     # a fake sender usually fails all three so report it once
     detail = f"sender checks failed: {', '.join(failed)}"
     return [Finding("auth_failure", max(severities), detail)]
+
+
+def is_verified_brand(email: ParsedEmail) -> bool:
+    # dmarc=pass means the mail provider checked that the domain is not faked
+    domain = _email_domain(email.sender)
+    is_public = any(_is_within(domain, public) for public in PUBLIC_MAIL_DOMAINS)
+    return email.auth.dmarc == "pass" and _is_official(domain) and not is_public
 
 
 def _is_ip(host: str) -> bool:

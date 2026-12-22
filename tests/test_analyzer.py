@@ -36,6 +36,40 @@ def test_model_alone_can_raise_the_score():
     assert analysis.level == "high"
 
 
+def _delivery(sender="shipment@amazon.de", dmarc="pass", link="www.amazon.de/orders"):
+    raw = f"""Authentication-Results: mx.example.com; dmarc={dmarc}
+From: Amazon.de <{sender}>
+Subject: Out for delivery
+
+Your package arrives today. Track it: https://{link}
+"""
+    return parse_email(raw.encode())
+
+
+@pytest.mark.parametrize(
+    "probability, score, level",
+    [(0.05, 5, "low"), (0.4, 20, "low"), (0.9, 40, "medium")],
+)
+def test_real_company_gets_a_lower_score(probability, score, level):
+    analysis = analyze(_delivery(), FakeModel(probability))
+
+    assert analysis.verified_sender
+    assert (analysis.score, analysis.level) == (score, level)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"dmarc": "none"},
+        {"sender": "shipment@amazon.de.evil.ru"},
+        {"sender": "amazon@outlook.com"},
+        {"link": "paypa1.com/login"},
+    ],
+)
+def test_no_trust_without_proof(changes):
+    assert analyze(_delivery(**changes), FakeModel(0.4)).score >= 40
+
+
 def test_link_with_two_tricks_scores_both():
     analysis = analyze_link("http://support@paypa1.com/login")
 

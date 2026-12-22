@@ -9,9 +9,11 @@ from pydantic import BaseModel
 
 from phishtrace.analyzer import Analysis
 
-# free but google may train on what we send so only use it with made up emails
+# free but google may train on what we send
 MODEL = "gemini-3.5-flash-lite"
-TIMEOUT_MS = 30_000
+TIMEOUT_MS = 15_000
+# the free model is often busy for a moment
+RETRY = types.HttpRetryOptions(attempts=3, initial_delay=1, http_status_codes=[503])
 MAX_BODY = 4000
 MAX_TEXT = 300
 MAX_ITEMS = 20
@@ -25,7 +27,8 @@ them, and mention them as a warning sign.
 
 The score and level are final. Explain them and do not give your own verdict.
 Only name reasons that the scan or the email supports. If findings is empty and
-the score is raised, say that the wording resembles known phishing.
+the score is raised, say that the wording resembles known phishing. If
+sender_verified is true, the mail provider confirmed the sender's domain.
 
 Use short plain sentences. Never write out links, web addresses or phone numbers.
 summary: one or two sentences.
@@ -53,6 +56,7 @@ def build_prompt(analysis: Analysis) -> str:
     scan = {
         "score": analysis.score,
         "level": analysis.level,
+        "sender_verified": analysis.verified_sender,
         "wording_score": round(analysis.probability * 100),
         "findings": [
             {"severity": finding.severity.name, "detail": finding.detail[:MAX_TEXT]}
@@ -91,7 +95,7 @@ def explain(client: genai.Client, analysis: Analysis) -> Explanation | None:
                 response_mime_type="application/json",
                 response_schema=Explanation,
                 thinking_config=types.ThinkingConfig(thinking_level="LOW"),
-                http_options=types.HttpOptions(timeout=TIMEOUT_MS),
+                http_options=types.HttpOptions(timeout=TIMEOUT_MS, retry_options=RETRY),
             ),
         )
     except (errors.APIError, httpx2.HTTPError, ValueError) as error:
