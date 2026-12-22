@@ -19,8 +19,8 @@ class FakeModel:
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(api, "load_model", FakeModel)
-    monkeypatch.setattr(api, "make_client", lambda: "fake claude")
-    monkeypatch.setattr(api, "explain", lambda claude, analysis: ANSWER)
+    monkeypatch.setattr(api, "make_client", lambda: "fake llm")
+    monkeypatch.setattr(api, "explain", lambda llm, analysis: ANSWER)
     monkeypatch.setattr(api, "requests_per_client", RateLimiter(20, 60))
     monkeypatch.setattr(api, "explanations_per_day", RateLimiter(1, 60))
     with TestClient(api.app) as client:

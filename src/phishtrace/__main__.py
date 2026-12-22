@@ -22,7 +22,7 @@ def main() -> None:
 
     client = make_client()
     if client is None:
-        print("\nno explanation because ANTHROPIC_API_KEY is not set")
+        print("\nno explanation because GEMINI_API_KEY is not set")
         return
     explanation = explain(client, analysis)
     if explanation:

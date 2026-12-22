@@ -8,9 +8,10 @@ version = "0.1.0"
 description = "Phishing email analyzer: rule checks, ML model and LLM explanation."
 requires-python = ">=3.12"
 dependencies = [
-    "anthropic>=2.23",
     "beautifulsoup4>=4.12",
     "fastapi>=0.168",
+    "google-genai>=3.12",
+    "httpx2>=2.18",
     "joblib>=1.4",
     "pydantic>=2",
     "python-dotenv>=1",

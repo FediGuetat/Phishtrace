@@ -21,7 +21,7 @@ MAX_ITEMS = 100
 load_dotenv()
 
 requests_per_client = RateLimiter(limit=20, seconds=60)
-# every explanation costs money so this one counts everybody together
+# the api key has one limit for everybody so this one counts all clients together
 explanations_per_day = RateLimiter(limit=100, seconds=24 * 60 * 60)
 
 
@@ -61,7 +61,7 @@ class UrlResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.model = load_model()
-    app.state.claude = make_client()
+    app.state.llm = make_client()
     yield
 
 
@@ -118,11 +118,11 @@ def analyze_email(
         raise HTTPException(422, "this email could not be read") from None
 
     analysis = analyze(email, request.app.state.model)
-    # off by default because it sends the email to anthropic
+    # off by default because it sends the email to google
     answer = None
-    claude = request.app.state.claude
-    if explanation and claude and explanations_per_day.allow("all"):
-        answer = explain(claude, analysis)
+    llm = request.app.state.llm
+    if explanation and llm and explanations_per_day.allow("all"):
+        answer = explain(llm, analysis)
 
     return EmailResponse(
         score=analysis.score,

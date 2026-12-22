@@ -2,13 +2,16 @@ import json
 import logging
 import os
 
-import anthropic
-from pydantic import BaseModel, ValidationError
+import httpx2
+from google import genai
+from google.genai import errors, types
+from pydantic import BaseModel
 
 from phishtrace.analyzer import Analysis
 
-# the score is already done so a small cheap model is enough
-MODEL = "claude-haiku-5-5"
+# free but google may train on what we send so only use it with made up emails
+MODEL = "gemini-3.8-flash"
+TIMEOUT_MS = 30_000
 MAX_BODY = 4000
 MAX_TEXT = 300
 MAX_ITEMS = 20
@@ -38,14 +41,14 @@ class Explanation(BaseModel):
     advice: str
 
 
-def make_client() -> anthropic.Anthropic | None:
+def make_client() -> genai.Client | None:
     # no key means no explanation but the score still works
-    key = os.environ.get("ANTHROPIC_API_KEY")
-    return anthropic.Anthropic(api_key=key) if key else None
+    key = os.environ.get("GEMINI_API_KEY")
+    return genai.Client(api_key=key) if key else None
 
 
 def build_prompt(analysis: Analysis) -> str:
-    # every field is cut because the sender decides how long it is and we pay for it
+    # every field is cut because the sender decides how long it is
     email = analysis.email
     scan = {
         "score": analysis.score,
@@ -76,25 +79,32 @@ def build_prompt(analysis: Analysis) -> str:
     return f"<scan>{data}</scan>"
 
 
-def explain(client: anthropic.Anthropic, analysis: Analysis) -> Explanation | None:
+def explain(client: genai.Client, analysis: Analysis) -> Explanation | None:
     # the score works without this so a failed call never breaks the analysis
     try:
-        response = client.messages.parse(
+        response = client.models.generate_content(
             model=MODEL,
-            max_tokens=8000,
-            system=SYSTEM,
-            messages=[{"role": "user", "content": build_prompt(analysis)}],
-            output_format=Explanation,
-            output_config={"effort": "low"},
-            timeout=30,
+            contents=build_prompt(analysis),
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM,
+                max_output_tokens=8000,
+                response_mime_type="application/json",
+                response_schema=Explanation,
+                thinking_config=types.ThinkingConfig(thinking_level="LOW"),
+                http_options=types.HttpOptions(timeout=TIMEOUT_MS),
+            ),
         )
-    except (anthropic.AnthropicError, ValidationError) as error:
-        logger.warning("no explanation: %s", type(error).__name__)
+    except (errors.APIError, httpx2.HTTPError, ValueError) as error:
+        # the code tells a used up free limit 429 from a wrong key
+        code = getattr(error, "code", "")
+        logger.warning("no explanation: %s %s", type(error).__name__, code)
         return None
 
-    explanation = response.parsed_output
-    if response.stop_reason != "end_turn" or explanation is None:
-        logger.warning("no explanation: stopped with %s", response.stop_reason)
+    # a blocked email comes back without any candidate
+    reason = response.candidates[0].finish_reason if response.candidates else "BLOCKED"
+    explanation = response.parsed
+    if reason != types.FinishReason.STOP or not isinstance(explanation, Explanation):
+        logger.warning("no explanation: stopped with %s", reason)
         return None
     if _has_link(explanation):
         logger.warning("no explanation: answer contained a link")
