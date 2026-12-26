@@ -44,6 +44,12 @@ test("traces the reply address and link targets", async () => {
   ]);
 });
 
+test("says why a short email scores lower than its wording", async () => {
+  stubApi({ ...EMAIL, score: 20, probability: 0.38 });
+
+  expect((await analyzeEmail("x")).noMarksNote).toContain("too short");
+});
+
 test("a link goes to its own endpoint", async () => {
   const fetch = stubApi({ score: 0, level: "low", findings: [] });
 

@@ -42,7 +42,11 @@ export async function analyzeEmail(raw: RawEmail): Promise<Result> {
   const noSender = data.sender
     ? ""
     : " No sender was found, so the sender checks could not run.";
-  const soundsBad = data.verified_sender && wording > data.score;
+  // the api lowers the score of a real sender and of a very short email
+  const lowered = wording > data.score;
+  const reason = data.verified_sender
+    ? " The wording looks a bit like phishing, but the sender is real."
+    : " The email is too short to judge by its wording.";
   return {
     score: data.score,
     level: data.level,
@@ -52,10 +56,7 @@ export async function analyzeEmail(raw: RawEmail): Promise<Result> {
     noMarksNote:
       data.level !== "low"
         ? "No rule found a trick. The score comes from the wording alone."
-        : "None of the rules found a trick." +
-          (soundsBad
-            ? " The wording looks a bit like phishing, but the sender is real."
-            : ""),
+        : "None of the rules found a trick." + (lowered ? reason : ""),
     traces: findTraces(data.links, data.findings),
     seed: hash(typeof raw === "string" ? raw : new TextDecoder().decode(raw)),
   };

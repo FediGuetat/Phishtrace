@@ -71,6 +71,39 @@ def test_no_trust_without_proof(changes):
     assert analyze(_delivery(**changes), FakeModel(0.4)).score >= 40
 
 
+def test_short_harmless_email_is_low():
+    email = parse_email(b"From: sam@example.com\n\nLunch tomorrow at noon?")
+
+    assert analyze(email, FakeModel(0.4)).level == "low"
+
+
+@pytest.mark.parametrize(
+    "body, probability",
+    [
+        ("verify your account", 0.9),
+        ("look at this https://example.com/a", 0.4),
+        ("log in at my-bank.example.com", 0.4),
+        ("call me on 0800 1234", 0.4),
+        ("", 0.4),
+        ("word " * 25, 0.4),
+    ],
+)
+def test_short_email_can_still_be_dangerous(body, probability):
+    email = parse_email(f"From: sam@example.com\n\n{body}".encode())
+
+    assert analyze(email, FakeModel(probability)).level != "low"
+
+
+def test_short_email_with_a_file_keeps_its_score():
+    raw = b"""From: sam@example.com
+Content-Type: application/pdf; name="bill.pdf"
+Content-Disposition: attachment; filename="bill.pdf"
+
+x
+"""
+    assert analyze(parse_email(raw), FakeModel(0.4)).score == 40
+
+
 def test_link_with_two_tricks_scores_both():
     analysis = analyze_link("http://support@paypa1.com/login")
 

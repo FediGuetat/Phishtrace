@@ -15,7 +15,7 @@ from phishtrace.dataset import Sample, load_dataset, organization
 from phishtrace.features import clean_text, text_and_rule_features, text_features
 from phishtrace.model import MODEL_PATH
 from phishtrace.parser import ParsedEmail
-from phishtrace.rules import is_verified_brand, run_all_rules
+from phishtrace.rules import run_all_rules
 from phishtrace.scorer import risk_level, score
 
 DATA_DIR = Path("data/raw")
@@ -75,11 +75,7 @@ def rules_predict(samples: list[Sample]) -> list[bool]:
 
 def final_levels(samples: list[Sample], chances: list[float]) -> list[str]:
     return [
-        risk_level(
-            final_score(
-                run_all_rules(sample.email), chance, is_verified_brand(sample.email)
-            )
-        )
+        risk_level(final_score(sample.email, run_all_rules(sample.email), chance))
         for sample, chance in zip(samples, chances)
     ]
 
