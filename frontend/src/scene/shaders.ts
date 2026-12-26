@@ -29,6 +29,7 @@ export const storyVertex = `
 attribute vec3 aFrom; attribute vec3 aCurl; attribute vec3 aColor;
 attribute float aFromS; attribute float aToS; attribute float aDelay; attribute float aRand; attribute float aPart; attribute float aReg;
 uniform float uTime, uPR, uLamp, uP, uFlap, uLift, uLetter, uEnv, uShake, uTint, uTintAmt, uFocus, uSway, uDark;
+uniform float uCrack, uFlicker, uCalm;
 uniform float uReveal[${MAX_MARKS}];
 uniform vec3 uMouse, uLevel;
 varying vec3 vColor; varying float vAlpha;
@@ -54,6 +55,29 @@ void main(){
  } else if (letter) {
   col = mix(col, uLevel, uTintAmt * uTint);
  }
+ if (letter && uCrack > 0.) {
+  // the print breaks into pieces along jagged lines from the middle
+  float r = length(p.xy);
+  float turn = (atan(p.y, p.x) + .2 * sin(r * 9.) + .1 * sin(r * 23.)) / 6.28318 * 6. + .35;
+  float piece = floor(turn);
+  float middle = (piece + .5 - .35) / 6. * 6.28318;
+  float edge = min(fract(turn), 1. - fract(turn)) * r;
+  float push = .13 + .1 * fract(sin(piece * 12.9) * 43.7);
+  p.xy += uCrack * push * vec2(cos(middle), sin(middle));
+  p.z += uCrack * .12 * sin(piece * 2.4);
+  col = mix(col, vec3(1.6, .5, .3), uCrack * smoothstep(.06, .01, edge));
+ }
+ float blink = 1.;
+ if (letter && uFlicker > 0.) {
+  // slow on purpose because fast flashing can harm people
+  float patchy = sin(p.x * 3.1 + uTime * 1.3 * uSway) * sin(p.y * 2.7 - uTime * 1.9 * uSway);
+  float lit = smoothstep(-.15, .35, patchy);
+  blink = mix(1., mix(.28, 1.15, lit), uFlicker);
+ }
+ if (letter && uCalm > 0.) {
+  float wave = sin(length(p.xy) * 3.2 - uTime * 1.4 * uSway);
+  s *= 1. + uCalm * .3 * smoothstep(.3, 1., wave);
+ }
  if (letter) p.xy += uShake * vec2(sin(uTime * 2.1 + aRand * 30.), cos(uTime * 1.7 + aRand * 25.));
  vec4 wp = modelMatrix * vec4(p, 1.);
  float lamp = uLamp * smoothstep(1.15, 0., distance(wp.xy, uMouse.xy));
@@ -64,7 +88,7 @@ void main(){
  float blur = min(abs(-mv.z - uFocus), 2.);
  gl_PointSize = s * (1. + lamp * mix(1.3, .35, uDark)) * tw * (1. + blur * .9) * uPR * (30. / -mv.z);
  vColor = mix(col, vec3(1., .97, 1.), lamp * .5 * (1. - uDark));
- vAlpha = tw * (.6 + lamp * .4) * (letter ? uLetter : uEnv) / (1. + blur * blur * 1.6);
+ vAlpha = tw * (.6 + lamp * .4) * (letter ? uLetter * blink : uEnv) / (1. + blur * blur * 1.6);
  // lights off: a dot only shows where the lamp hits it
  vColor = mix(vColor, vec3(.42, .34, 1.15), uDark * (1. - min(rv, 1.)) * .8);
  vAlpha *= mix(1., .07 + .5 * smoothstep(0., .45, lamp), uDark);

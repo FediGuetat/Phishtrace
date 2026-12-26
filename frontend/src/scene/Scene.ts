@@ -21,6 +21,8 @@ import {
 import * as tl from "./timeline";
 
 const PIXELS_PER_SECOND = 120;
+// once the story is known it plays faster
+const QUICK_SECONDS = 5;
 const GHOST_DOTS = 5200;
 const FAR_STARS = 2600;
 const THREAD_ENDS: Point[] = [
@@ -29,9 +31,15 @@ const THREAD_ENDS: Point[] = [
   [-2.5, -1.5, -1],
 ];
 const GLOW: Record<Level, Point> = {
-  high: [1, 0.35, 0.27],
-  medium: [1, 0.72, 0.3],
+  high: [1, 0.3, 0.22],
+  medium: [1, 0.62, 0.14],
   low: [0.44, 0.95, 0.76],
+};
+// high breaks apart, medium flickers and low glows calmly
+const ENDING: Record<Level, string> = {
+  high: "uCrack",
+  medium: "uFlicker",
+  low: "uCalm",
 };
 const SCROLL_KEYS = /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/;
 
@@ -100,6 +108,8 @@ export class Scene {
   private timeline: tl.Timeline | null = null;
   private keyframes = tl.makeKeyframes(null, isSmall());
   private score = 0;
+  private level: Level = "low";
+  private speed = 1;
   private time = -4;
   private targetTime = 0;
   private autoplay = false;
@@ -169,10 +179,11 @@ export class Scene {
     this.renderer.forceContextLoss();
   }
 
-  play(result: Result): void {
+  play(result: Result, quick: boolean): void {
     this.clearStory();
     if (this.mode === "play") this.time = 0;
     this.score = result.score;
+    this.level = result.level;
     const marks = result.marks.slice(0, MAX_MARKS);
     const { stars, parts } = this.dots;
     this.print = makePrint(result.seed, marks.length, stars, parts);
@@ -189,7 +200,7 @@ export class Scene {
       this.ghostTag = this.addTag(text, [1.52, -1.48, -0.7], "ghost");
     }
     this.material.uniforms.uLevel.value.set(...GLOW[result.level]);
-    this.material.uniforms.uTintAmt.value = marks.length ? 0.1 : 0.35;
+    this.speed = quick ? this.timeline.end / QUICK_SECONDS : 1;
 
     document.documentElement.classList.add("playing");
     this.mode = "play";
@@ -209,12 +220,14 @@ export class Scene {
   }
 
   replay(): void {
+    this.speed = 1;
     this.startAutoplay(0);
   }
 
   togglePlay(): void {
     if (this.autoplay) this.autoplay = false;
-    else this.startAutoplay(this.atEnd() ? 0 : scrollY);
+    else if (this.atEnd()) this.replay();
+    else this.startAutoplay(scrollY);
   }
 
   allowMotion(): void {
@@ -459,7 +472,10 @@ export class Scene {
         uSway: { value: 1 },
         uDark: { value: 0 },
         uTint: { value: 0 },
-        uTintAmt: { value: 0.1 },
+        uTintAmt: { value: 0.8 },
+        uCrack: { value: 0 },
+        uFlicker: { value: 0 },
+        uCalm: { value: 0 },
         uLevel: { value: new THREE.Vector3(1, 1, 1) },
         uReveal: { value: new Float32Array(MAX_MARKS) },
       },
@@ -535,7 +551,10 @@ export class Scene {
   private moveTime(dt: number): void {
     if (this.mode === "play" && this.autoplay && this.timeline) {
       const end = this.timeline.end * PIXELS_PER_SECOND;
-      this.autoScroll = Math.min(end, this.autoScroll + dt * PIXELS_PER_SECOND);
+      this.autoScroll = Math.min(
+        end,
+        this.autoScroll + dt * this.speed * PIXELS_PER_SECOND,
+      );
       scrollTo(0, this.autoScroll);
       this.targetTime = this.autoScroll / PIXELS_PER_SECOND;
       if (this.autoScroll >= end) this.autoplay = false;
@@ -603,7 +622,7 @@ export class Scene {
     if (!timeline) {
       uniforms.uReveal.value.fill(0);
       uniforms.uShake.value = 0;
-      uniforms.uTint.value = 0;
+      this.showEnding(0);
       return;
     }
     const verdict = time >= timeline.verdict;
@@ -611,8 +630,10 @@ export class Scene {
     this.moveThreads(timeline);
     this.moveGhost(timeline);
     const nervous = (this.score / 100) * 0.03 * tl.clamp01((time - tl.MARKS_START) / 2);
-    uniforms.uShake.value = this.reducedMotion ? 0 : nervous;
-    uniforms.uTint.value = tl.span(time, timeline.verdict, 2);
+    const ending = tl.span(time, timeline.verdict, 2);
+    // trembling dots would blur the ending
+    uniforms.uShake.value = this.reducedMotion ? 0 : nervous * (1 - ending);
+    this.showEnding(ending);
 
     this.events.onProgress(tl.clamp01(time / timeline.end));
     this.update({
@@ -620,6 +641,14 @@ export class Scene {
       caption: tl.captionAt(time, timeline),
       button: this.autoplay ? "Pause" : this.atEnd() ? "Replay" : "Play",
     });
+  }
+
+  private showEnding(strength: number): void {
+    const uniforms = this.material.uniforms;
+    uniforms.uTint.value = strength;
+    for (const [level, name] of Object.entries(ENDING)) {
+      uniforms[name].value = level === this.level ? strength : 0;
+    }
   }
 
   // with the lights off a tag only shows when the lamp is near it

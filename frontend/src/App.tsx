@@ -63,8 +63,10 @@ export function App() {
       setHoverMark(-1);
       setOpenMark(-1);
       history.replaceState(null, "", sample ? "#" + sample : location.pathname);
-      if (scene.current) scene.current.play(result);
-      else setView({ ...START, playing: true, verdict: true });
+      if (scene.current) {
+        // the full story only plays the first time
+        scene.current.play(result, localStorage.getItem("story") === "seen");
+      } else setView({ ...START, playing: true, verdict: true });
       if (email) void writeReport(email);
     } catch (error) {
       if (mine !== run.current) return;
@@ -148,6 +150,10 @@ export function App() {
       scene.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (view.verdict && animated) localStorage.setItem("story", "seen");
+  }, [view.verdict, animated]);
 
   const openLinkedSample = useEffectEvent(() => {
     const key = location.hash.slice(1);
