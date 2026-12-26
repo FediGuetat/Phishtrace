@@ -1,0 +1,11 @@
+.git
+.venv
+.env
+.claude
+data
+models
+tests
+**/node_modules
+**/dist
+**/__pycache__
+**/*.egg-info

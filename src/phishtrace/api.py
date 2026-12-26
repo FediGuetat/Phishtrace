@@ -6,6 +6,7 @@ from typing import Annotated
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from phishtrace.analyzer import analyze, analyze_link
@@ -152,6 +153,11 @@ def analyze_url(body: UrlRequest) -> UrlResponse:
         level=analysis.level,
         findings=_finding_results(analysis.findings),
     )
+
+
+# in docker the api also serves the finished website, it comes last to not hide the api
+if website := os.environ.get("WEBSITE_DIR"):
+    app.mount("/", StaticFiles(directory=website, html=True))
 
 
 def _finding_results(findings: list[Finding]) -> list[FindingResult]:
