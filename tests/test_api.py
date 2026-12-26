@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from phishtrace import api
+from phishtrace import api, safe_parser
 from phishtrace.explainer import Explanation
 from phishtrace.limiter import RateLimiter
 
@@ -83,6 +83,30 @@ def test_unreadable_email_is_refused(client):
 
     assert response.status_code == 422
     assert response.json() == {"detail": "this email could not be read"}
+
+
+def test_busy_server_says_so(client, monkeypatch):
+    monkeypatch.setattr(safe_parser, "WAIT_SECONDS", 0.01)
+
+    with safe_parser.one_at_a_time:
+        assert client.post("/analyze", content=RAW).status_code == 503
+
+
+@pytest.mark.parametrize("header, last", [("CF-Connecting-IP", 200), ("", 429)])
+def test_visitors_behind_a_proxy_are_counted_alone(client, monkeypatch, header, last):
+    monkeypatch.setenv("CLIENT_ADDRESS_HEADER", header)
+    monkeypatch.setattr(api, "requests_per_client", RateLimiter(1, 60))
+
+    codes = [
+        client.post(
+            "/analyze/url",
+            json={"url": "a.com"},
+            headers={"CF-Connecting-IP": address},
+        ).status_code
+        for address in ("1.1.1.1", "2.2.2.2")
+    ]
+
+    assert codes == [200, last]
 
 
 def test_too_many_requests_are_refused(client, monkeypatch):

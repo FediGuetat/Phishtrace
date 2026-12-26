@@ -28,11 +28,15 @@ const KEYS: Record<string, number> = {
   End: QUIZ_STEP,
 };
 
+const WAKING = "The server is waking up. This can take up to two minutes…";
+
 interface Props {
   hidden: boolean;
   step: number;
   onStep(step: number): void;
   busy: boolean;
+  // false while a free server is still starting
+  awake: boolean;
   error: string;
   onText(text: string): void;
   onFile(file: File): void;
@@ -42,7 +46,8 @@ interface Props {
 }
 
 export function StartPage(props: Props) {
-  const { hidden, step, onStep, busy, error, onText, onFile, onSample, onFly } = props;
+  const { hidden, step, onStep, busy, awake, error, onText, onFile, onSample, onFly } =
+    props;
   const page = useRef<HTMLElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -166,7 +171,7 @@ export function StartPage(props: Props) {
               />
             </form>
             <p className={error ? "status bad" : "status"} role="status">
-              {error || (busy && "Analyzing…")}
+              {error || (busy && (awake ? "Analyzing…" : WAKING))}
             </p>
             <div className="picks">
               <span>Or try one:</span>

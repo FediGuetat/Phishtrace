@@ -14,7 +14,7 @@ from phishtrace.explainer import Explanation, explain, make_client
 from phishtrace.limiter import RateLimiter
 from phishtrace.model import load_model
 from phishtrace.rules import Finding
-from phishtrace.safe_parser import UnreadableEmail, parse_untrusted
+from phishtrace.safe_parser import ServerBusy, UnreadableEmail, parse_untrusted
 
 MAX_EMAIL_BYTES = 5_000_000
 MAX_ITEMS = 100
@@ -76,9 +76,17 @@ app.add_middleware(
 )
 
 
+def client_address(request: Request) -> str:
+    # behind a proxy every visitor has the address of the proxy, only name a header
+    # that the proxy always sets itself or visitors can fake it
+    header = os.environ.get("CLIENT_ADDRESS_HEADER")
+    if header and header in request.headers:
+        return request.headers[header]
+    return request.client.host if request.client else "unknown"
+
+
 def limit_requests(request: Request) -> None:
-    client = request.client.host if request.client else "unknown"
-    if not requests_per_client.allow(client):
+    if not requests_per_client.allow(client_address(request)):
         raise HTTPException(429, "too many requests, try again in a minute")
 
 
@@ -118,6 +126,8 @@ def analyze_email(
         email = parse_untrusted(raw)
     except UnreadableEmail:
         raise HTTPException(422, "this email could not be read") from None
+    except ServerBusy:
+        raise HTTPException(503, "the server is busy, try again in a minute") from None
 
     analysis = analyze(email, request.app.state.model)
     # off by default because it sends the email to google

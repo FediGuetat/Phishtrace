@@ -12,10 +12,14 @@ vi.mock("./scene/Scene", () => ({
   },
 }));
 
+const waitForServer = vi.hoisted(() => vi.fn());
+vi.mock("./server", () => ({ API: "", waitForServer }));
+
 const REPORT = { summary: "Looks fine.", reasons: [], advice: "Nothing to do." };
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
+  waitForServer.mockResolvedValue(undefined);
 });
 
 function submit(text: string) {
@@ -26,7 +30,7 @@ function submit(text: string) {
   fireEvent.click(screen.getByText("Analyze"));
 }
 
-test("shows the score first and then the ai report", async () => {
+test("writes the ai report only after a click", async () => {
   let answer = (_response: Response) => {};
   const slowReport = new Promise<Response>((resolve) => (answer = resolve));
   const fetch = stubApi(EMAIL);
@@ -34,6 +38,8 @@ test("shows the score first and then the ai report", async () => {
   submit("Subject: hi\n\nhello");
 
   await screen.findByText("Looks clean");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText("Write AI report"));
   expect(screen.getByText("Writing the report…")).toBeTruthy();
   answer(Response.json({ ...EMAIL, explanation: REPORT }));
   await waitFor(() => expect(screen.getAllByText(/Looks fine/).length).toBe(2));
@@ -43,6 +49,7 @@ test("a failed report can be asked for again", async () => {
   stubApi(EMAIL, EMAIL, { ...EMAIL, explanation: REPORT });
   submit("Subject: hi\n\nhello");
 
+  fireEvent.click(await screen.findByText("Write AI report"));
   fireEvent.click(await screen.findByText("Ask again"));
 
   await waitFor(() => expect(screen.getAllByText(/Looks fine/).length).toBe(2));
@@ -61,7 +68,7 @@ test("html inside an email is shown as text and never runs", async () => {
   });
   submit(`Subject: ${attack}\n\n${attack}`);
 
-  await screen.findByText("Looks clean");
+  fireEvent.click(await screen.findByText("Write AI report"));
   await waitFor(() => expect(document.body.textContent).toContain(attack));
   expect(document.querySelector("img[src=x]")).toBeNull();
   expect(document.querySelector("a[href^=javascript]")).toBeNull();
@@ -130,8 +137,23 @@ test("the quiz on the start page explains the trick and opens the analysis", asy
   expect(screen.getByText("It is fake.")).toBeTruthy();
   fireEvent.click(screen.getByText("See the full analysis"));
 
+  await screen.findByText("High risk");
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test("examples work while the server sleeps but own emails wait for it", async () => {
+  let wake = () => {};
+  waitForServer.mockReturnValue(new Promise<void>((resolve) => (wake = resolve)));
+  stubApi(EMAIL);
+  submit("Subject: hi\n\nhello");
+  expect(screen.getByText(/The server is waking up/)).toBeTruthy();
+
+  fireEvent.click(screen.getByText("PayPal warning"));
+  await screen.findByText("High risk");
+  fireEvent.click(screen.getByText("Try another email"));
+  fireEvent.click(screen.getByText("Analyze"));
+  wake();
   await screen.findByText("Looks clean");
-  expect(fetch.mock.calls[0][1].body).toContain("rnicrosoft.com");
 });
 
 test("one scroll on the start page moves one card", () => {

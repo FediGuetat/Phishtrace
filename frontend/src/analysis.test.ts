@@ -73,7 +73,7 @@ test("errors explain what happened", async () => {
   await expect(analyzeEmail("x")).rejects.toThrow("Not analyzed: email is empty");
 
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError()));
-  await expect(analyzeEmail("x")).rejects.toThrow("not running");
+  await expect(analyzeEmail("x")).rejects.toThrow("does not answer");
 });
 
 test("each email has its own stable fingerprint", () => {

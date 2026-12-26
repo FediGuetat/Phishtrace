@@ -1,9 +1,16 @@
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
+from phishtrace import safe_parser
 from phishtrace.parser import parse_email
-from phishtrace.safe_parser import MAX_TEXT, UnreadableEmail, parse_untrusted
+from phishtrace.safe_parser import (
+    MAX_TEXT,
+    ServerBusy,
+    UnreadableEmail,
+    parse_untrusted,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -18,6 +25,32 @@ def test_slow_email_is_stopped():
     # no process starts this fast so every email is too slow here
     with pytest.raises(UnreadableEmail):
         parse_untrusted(b"\n\nhello", seconds=0.001)
+
+
+def test_emails_are_parsed_one_after_the_other(monkeypatch):
+    real_run, running, most = safe_parser.subprocess.run, [], []
+
+    def run(*args, **options):
+        running.append(1)
+        most.append(len(running))
+        try:
+            return real_run(*args, **options)
+        finally:
+            running.pop()
+
+    monkeypatch.setattr(safe_parser.subprocess, "run", run)
+    with ThreadPoolExecutor(3) as pool:
+        emails = list(pool.map(parse_untrusted, [b"\n\none", b"\n\ntwo", b"\n\nthree"]))
+
+    assert [email.body.strip() for email in emails] == ["one", "two", "three"]
+    assert max(most) == 1
+
+
+def test_waiting_too_long_is_refused(monkeypatch):
+    monkeypatch.setattr(safe_parser, "WAIT_SECONDS", 0.01)
+
+    with safe_parser.one_at_a_time, pytest.raises(ServerBusy):
+        parse_untrusted(b"\n\nhello")
 
 
 @pytest.mark.parametrize(

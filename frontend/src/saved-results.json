@@ -1,0 +1,108 @@
+{
+  "paypal": {
+    "score": 100,
+    "level": "high",
+    "probability": 0.9965418939669712,
+    "verified_sender": false,
+    "sender": "PayPal Support <support@paypa1-security.com>",
+    "subject": "Your account has been suspended",
+    "findings": [
+      {
+        "name": "reply_to_mismatch",
+        "severity": "medium",
+        "detail": "replies go to random-domain.ru instead of paypa1-security.com"
+      },
+      {
+        "name": "brand_impersonation",
+        "severity": "high",
+        "detail": "display name says paypal but mail comes from paypa1-security.com"
+      },
+      {
+        "name": "lookalike_domain",
+        "severity": "high",
+        "detail": "paypa1-security.com looks like paypal"
+      },
+      {
+        "name": "urgency_language",
+        "severity": "medium",
+        "detail": "pressure words found: account has been suspended, verify your account, within 24 hours, unusual activity"
+      }
+    ],
+    "links": [
+      {
+        "text": "http://paypa1-security.com/login",
+        "url": "http://paypa1-security.com/login"
+      }
+    ],
+    "attachments": [],
+    "explanation": null
+  },
+  "dhl": {
+    "score": 51,
+    "level": "medium",
+    "probability": 0.5097384528231848,
+    "verified_sender": false,
+    "sender": "DHL <info@dhl-track.top>",
+    "subject": "Parcel on hold",
+    "findings": [
+      {
+        "name": "brand_impersonation",
+        "severity": "high",
+        "detail": "display name says dhl but mail comes from dhl-track.top"
+      }
+    ],
+    "links": [
+      {
+        "text": "http://dhl-track.top/pay",
+        "url": "http://dhl-track.top/pay"
+      }
+    ],
+    "attachments": [],
+    "explanation": null
+  },
+  "lunch": {
+    "score": 20,
+    "level": "low",
+    "probability": 0.23358224429605637,
+    "verified_sender": false,
+    "sender": "Sam <sam@corp.com>",
+    "subject": "lunch tomorrow",
+    "findings": [],
+    "links": [],
+    "attachments": [],
+    "explanation": null
+  },
+  "quiz": {
+    "score": 100,
+    "level": "high",
+    "probability": 0.6533060437257301,
+    "verified_sender": false,
+    "sender": "Microsoft Account Team <security@rnicrosoft.com>",
+    "subject": "New sign-in to your account",
+    "findings": [
+      {
+        "name": "link_mismatch",
+        "severity": "high",
+        "detail": "link shows account.microsoft.com but goes to rnicrosoft.com"
+      },
+      {
+        "name": "brand_impersonation",
+        "severity": "high",
+        "detail": "display name says microsoft but mail comes from rnicrosoft.com"
+      },
+      {
+        "name": "lookalike_domain",
+        "severity": "high",
+        "detail": "rnicrosoft.com looks like microsoft"
+      }
+    ],
+    "links": [
+      {
+        "text": "https://account.microsoft.com/activity",
+        "url": "http://rnicrosoft.com/activity"
+      }
+    ],
+    "attachments": [],
+    "explanation": null
+  }
+}

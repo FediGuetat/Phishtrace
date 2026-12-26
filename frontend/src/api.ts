@@ -1,4 +1,6 @@
-const API = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+import { QUIZ, SAMPLES } from "./samples";
+import saved from "./saved-results.json";
+import { API, waitForServer } from "./server";
 
 export type Level = "low" | "medium" | "high";
 export type RawEmail = string | ArrayBuffer;
@@ -35,7 +37,21 @@ export interface EmailResponse {
 
 export type UrlResponse = Pick<EmailResponse, "score" | "level" | "findings">;
 
-export function postEmail(raw: RawEmail, explain = false): Promise<EmailResponse> {
+// real answers of the api so the examples work while the server still sleeps
+// copy them again after training a new model
+const SAVED = new Map<RawEmail, EmailResponse>([
+  [SAMPLES.paypal.raw, saved.paypal as EmailResponse],
+  [SAMPLES.dhl.raw, saved.dhl as EmailResponse],
+  [SAMPLES.lunch.raw, saved.lunch as EmailResponse],
+  [QUIZ, saved.quiz as EmailResponse],
+]);
+
+export async function postEmail(
+  raw: RawEmail,
+  explain = false,
+): Promise<EmailResponse> {
+  const known = SAVED.get(raw);
+  if (known && !explain) return known;
   return post("/analyze" + (explain ? "?explanation=true" : ""), raw, "message/rfc822");
 }
 
@@ -44,6 +60,7 @@ export function postUrl(url: string): Promise<UrlResponse> {
 }
 
 async function post<T>(path: string, body: RawEmail, type: string): Promise<T> {
+  await waitForServer();
   let response: Response;
   try {
     response = await fetch(API + path, {
@@ -52,7 +69,7 @@ async function post<T>(path: string, body: RawEmail, type: string): Promise<T> {
       headers: { "Content-Type": type },
     });
   } catch {
-    throw Error("The analyzer is not running on port 8000. Start it, then try again.");
+    throw Error("The analyzer does not answer. Try again in a minute.");
   }
   const data = await response.json().catch(() => ({}));
   if (response.ok) return data;

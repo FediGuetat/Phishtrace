@@ -7,6 +7,7 @@ import { StartPage } from "./components/StartPage";
 import { Verdict } from "./components/Verdict";
 import { LEVELS } from "./labels";
 import { SAMPLES } from "./samples";
+import { waitForServer } from "./server";
 import { Scene, type SceneState } from "./scene/Scene";
 
 const MAX_BYTES = 5_000_000;
@@ -35,7 +36,8 @@ export function App() {
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [raw, setRaw] = useState<RawEmail | null>(null);
-  const [report, setReport] = useState<Report>({ status: "loading" });
+  const [report, setReport] = useState<Report>({ status: "idle" });
+  const [awake, setAwake] = useState(false);
   const [hoverMark, setHoverMark] = useState(-1);
   const [openMark, setOpenMark] = useState(-1);
 
@@ -55,6 +57,7 @@ export function App() {
       if (mine !== run.current) return;
       setResult(result);
       setRaw(email);
+      setReport({ status: "idle" });
       setHoverMark(-1);
       setOpenMark(-1);
       history.replaceState(null, "", sample ? "#" + sample : location.pathname);
@@ -62,7 +65,6 @@ export function App() {
         // the full story only plays the first time
         scene.current.play(result, localStorage.getItem("story") === "seen");
       } else setView({ ...START, playing: true, verdict: true });
-      if (email) void writeReport(email);
     } catch (error) {
       if (mine !== run.current) return;
       goBack();
@@ -153,6 +155,13 @@ export function App() {
     if (view.verdict && animated) localStorage.setItem("story", "seen");
   }, [view.verdict, animated]);
 
+  useEffect(() => {
+    waitForServer().then(
+      () => setAwake(true),
+      () => {},
+    );
+  }, []);
+
   const openLinkedSample = useEffectEvent(() => {
     const key = location.hash.slice(1);
     if (Object.hasOwn(SAMPLES, key)) openSample(key);
@@ -212,6 +221,7 @@ export function App() {
         step={step}
         onStep={setStep}
         busy={busy}
+        awake={awake}
         error={error}
         onText={openText}
         onFile={openFile}
@@ -254,7 +264,7 @@ export function App() {
               key={result.seed}
               report={report}
               visible={verdict}
-              onRetry={() => writeReport(raw)}
+              onWrite={() => writeReport(raw)}
             />
           )}
         </Verdict>
