@@ -48,6 +48,25 @@ test("a failed report can be asked for again", async () => {
   await waitFor(() => expect(screen.getAllByText(/Looks fine/).length).toBe(2));
 });
 
+test("html inside an email is shown as text and never runs", async () => {
+  const attack = "<img src=x onerror=alert(1)>";
+  stubApi({
+    ...EMAIL,
+    sender: attack,
+    subject: attack,
+    findings: [{ name: "urgency_language", severity: "medium", detail: attack }],
+    links: [{ text: attack, url: "javascript:alert(1)" }],
+    attachments: [attack],
+    explanation: { summary: attack, reasons: [attack], advice: attack },
+  });
+  submit(`Subject: ${attack}\n\n${attack}`);
+
+  await screen.findByText("Looks clean");
+  await waitFor(() => expect(document.body.textContent).toContain(attack));
+  expect(document.querySelector("img[src=x]")).toBeNull();
+  expect(document.querySelector("a[href^=javascript]")).toBeNull();
+});
+
 test("a link never asks for an ai report", async () => {
   const fetch = stubApi({ score: 0, level: "low", findings: [] });
   submit("https://shop.com/a");
