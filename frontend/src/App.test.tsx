@@ -115,3 +115,14 @@ test("the quiz on the start page explains the trick and opens the analysis", asy
   await screen.findByText("Looks clean");
   expect(fetch.mock.calls[0][1].body).toContain("rnicrosoft.com");
 });
+
+test("one scroll on the start page moves one card", () => {
+  render(<App />);
+  const current = () =>
+    document.querySelector(".rail [aria-current]")?.getAttribute("aria-label");
+
+  fireEvent.wheel(document.body, { deltaY: 100 });
+  expect(current()).toBe("Fake sender name");
+  fireEvent.keyDown(document.body, { key: "ArrowUp" });
+  expect(current()).toBe("Check an email");
+});

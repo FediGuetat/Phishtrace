@@ -1,7 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { TITLES } from "../labels";
 import { SAMPLES } from "../samples";
-import { placeCard, QUIZ_STEP, restAtSteps } from "../tour";
+import {
+  canScroll,
+  glide,
+  makeWheelReader,
+  placeCard,
+  QUIZ_STEP,
+  type Flight,
+} from "../tour";
 import { Tour } from "./Tour";
 import { TRICK_CARDS } from "./Tricks";
 
@@ -11,6 +18,15 @@ const PARTS = [
   "How the score is made",
   "Real or fake?",
 ];
+
+const KEYS: Record<string, number> = {
+  ArrowDown: 1,
+  ArrowUp: -1,
+  PageDown: 1,
+  PageUp: -1,
+  Home: -QUIZ_STEP,
+  End: QUIZ_STEP,
+};
 
 interface Props {
   hidden: boolean;
@@ -33,32 +49,73 @@ export function StartPage(props: Props) {
   const [step, setStep] = useState(0);
   const caught = useRef(false);
 
-  const fly = useEffectEvent((position: number) => {
-    onFly(position, caught.current);
-    setStep(Math.round(position));
+  function goTo(step: number) {
+    setStep(Math.min(QUIZ_STEP, Math.max(0, step)));
+  }
+
+  const move = useEffectEvent((flight: Flight, seconds: number) => {
+    if (hidden && step) setStep(0);
+    if (animate && !hidden) glide(flight, step, seconds);
+    else Object.assign(flight, { position: hidden ? 0 : step, speed: 0 });
+    onFly(flight.position, caught.current);
   });
   useEffect(() => {
     const cards = page.current!.querySelectorAll<HTMLElement>(".layer");
-    let position = 0;
+    const flight = { position: 0, speed: 0 };
     let last = performance.now();
-    let frame = requestAnimationFrame(function move(now) {
-      const goal = hidden ? 0 : scrollY / stepHeight(page.current!);
-      // the wheel jumps so the flight follows it softly
-      const follow = animate && !hidden ? 1 - Math.exp((last - now) / 160) : 1;
-      position += (Math.min(QUIZ_STEP, goal) - position) * follow;
+    let frame = requestAnimationFrame(function next(now) {
+      move(flight, Math.min(0.05, Math.max(0, now - last) / 1000));
       last = now;
-      const rested = animate ? restAtSteps(position) : Math.round(position);
-      cards.forEach((card, i) => placeCard(card, i, rested - i));
-      fly(rested);
-      frame = requestAnimationFrame(move);
+      cards.forEach((card, i) => placeCard(card, i, flight.position - i));
+      frame = requestAnimationFrame(next);
     });
     return () => cancelAnimationFrame(frame);
-  }, [hidden, animate]);
+  }, []);
 
-  function goTo(step: number) {
-    const top = step * stepHeight(page.current!);
-    scrollTo({ top, behavior: animate ? "smooth" : "instant" });
-  }
+  const stepBy = useEffectEvent((steps: number) => goTo(step + steps));
+  useEffect(() => {
+    if (hidden) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const readWheel = makeWheelReader();
+    let startY = 0;
+    let swipe: "new" | "page" | "done" = "done";
+
+    function onWheel(event: WheelEvent) {
+      // ctrl and wheel is zoom
+      if (event.ctrlKey || canScroll(event.target, event.deltaY)) return;
+      stepBy(readWheel(event.deltaY, event.timeStamp));
+    }
+    function onTouchStart(event: TouchEvent) {
+      startY = event.touches[0].clientY;
+      swipe = event.touches.length === 1 ? "new" : "done";
+    }
+    function onTouchMove(event: TouchEvent) {
+      const travel = startY - event.touches[0].clientY;
+      if (swipe === "new" && travel) {
+        swipe = canScroll(event.target, travel) ? "done" : "page";
+      }
+      if (swipe !== "page") return;
+      if (event.cancelable) event.preventDefault();
+      if (Math.abs(travel) < 40) return;
+      swipe = "done";
+      stepBy(Math.sign(travel));
+    }
+    function onKey(event: KeyboardEvent) {
+      const steps = KEYS[event.key];
+      const shortcut = event.ctrlKey || event.metaKey || event.altKey;
+      const typing = event.target instanceof HTMLTextAreaElement;
+      if (!steps || shortcut || typing || event.repeat) return;
+      if (canScroll(event.target, steps)) return;
+      event.preventDefault();
+      stepBy(steps);
+    }
+    addEventListener("wheel", onWheel, { signal, passive: true });
+    addEventListener("touchstart", onTouchStart, { signal, passive: true });
+    addEventListener("touchmove", onTouchMove, { signal, passive: false });
+    addEventListener("keydown", onKey, { signal });
+    return () => controller.abort();
+  }, [hidden]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -67,7 +124,7 @@ export function StartPage(props: Props) {
 
   const classes = ["intro", hidden && "gone", busy && "busy"];
   return (
-    <main ref={page} className={hidden ? "start" : "start tall"} inert={hidden}>
+    <main ref={page} className="start" inert={hidden}>
       <div className="stage">
         <section className="layer">
           <div className={classes.filter(Boolean).join(" ")}>
@@ -143,8 +200,4 @@ export function StartPage(props: Props) {
       </div>
     </main>
   );
-}
-
-function stepHeight(page: HTMLElement): number {
-  return (page.offsetHeight - innerHeight) / QUIZ_STEP || 1;
 }

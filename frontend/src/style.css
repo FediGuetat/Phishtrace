@@ -102,13 +102,10 @@ header small {
   z-index: 3;
   inset: 0 0 auto;
 }
-.start.tall {
-  height: 650vh;
-}
 .stage {
-  position: sticky;
-  top: 0;
+  position: relative;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   perspective: 1200px;
 }
@@ -180,6 +177,9 @@ header small {
 }
 .card {
   width: min(500px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
   padding: 26px 28px;
   border: 1px solid var(--line);
   border-radius: 22px;

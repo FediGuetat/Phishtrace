@@ -6,11 +6,58 @@ export const QUIZ_STEP = TRICKS + 2;
 // cards and print swap sides at every step, -1 is left
 export const cardSide = (step: number) => (step % 2 ? 1 : -1);
 
-// rests at every step for a while so there is time to read
-export function restAtSteps(position: number): number {
-  const step = Math.floor(position);
-  const f = Math.min(1, Math.max(0, (position - step - 0.25) / 0.5));
-  return step + f * f * (3 - 2 * f);
+export interface Flight {
+  position: number;
+  speed: number;
+}
+
+// starts and stops softly like a spring that never swings past its goal
+export function glide(flight: Flight, goal: number, seconds: number): void {
+  const stiffness = 6;
+  const pull = stiffness ** 2 * (goal - flight.position) - 2 * stiffness * flight.speed;
+  // the limit keeps a jump over many cards from flashing by
+  flight.speed = Math.min(4, Math.max(-4, flight.speed + pull * seconds));
+  flight.position += flight.speed * seconds;
+  if (Math.abs(goal - flight.position) + Math.abs(flight.speed) < 0.002) {
+    flight.position = goal;
+    flight.speed = 0;
+  }
+}
+
+// turns wheel events into single steps, a touchpad keeps sending them after a swipe
+export function makeWheelReader(): (delta: number, now: number) => number {
+  let lastStep = -Infinity;
+  let lastEvent = -Infinity;
+  let quietest = 0;
+  return (delta, now) => {
+    const size = Math.abs(delta);
+    if (size < 4) return 0;
+    const paused = now - lastEvent > 200;
+    lastEvent = now;
+    if (now - lastStep < 700) {
+      quietest = size;
+      return 0;
+    }
+    // the rest of a swipe only gets weaker so a stronger event is a new swipe
+    const pushed = size > quietest + 40;
+    quietest = Math.min(quietest, size);
+    if (!paused && !pushed) return 0;
+    lastStep = now;
+    quietest = size;
+    return Math.sign(delta);
+  };
+}
+
+// a long card or the text box scrolls first before the page moves on
+export function canScroll(target: EventTarget | null, direction: number): boolean {
+  let element = target instanceof Element ? target : null;
+  for (; element; element = element.parentElement) {
+    const { scrollTop, scrollHeight, clientHeight } = element;
+    const room = direction > 0 ? scrollHeight - clientHeight - scrollTop : scrollTop;
+    if (room > 1 && /auto|scroll/.test(getComputedStyle(element).overflowY))
+      return true;
+  }
+  return false;
 }
 
 // cards come from far away and leave past the viewer, distance is in steps
