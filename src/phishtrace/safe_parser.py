@@ -15,7 +15,7 @@ class UnreadableEmail(Exception):
 
 
 def parse_untrusted(raw: bytes, seconds: float = PARSE_SECONDS) -> ParsedEmail:
-    # a few kb of broken html can keep pythons parser busy for minutes
+    # a few kb of broken html can keep an older python busy for minutes
     # a thread cant be stopped but a process can
     command = [sys.executable, "-m", "phishtrace.parse_worker"]
     try:
