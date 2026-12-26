@@ -95,7 +95,9 @@ test("html from the email stays plain text", async () => {
   });
   submit("Subject: hi\n\nhello");
 
-  fireEvent.click(await screen.findByText("Hidden link target"));
+  fireEvent.click(
+    await screen.findByText("Hidden link target", { selector: ".verdict strong" }),
+  );
 
   expect(screen.getByText(detail)).toBeTruthy();
   expect(document.querySelector(".verdict img")).toBeNull();

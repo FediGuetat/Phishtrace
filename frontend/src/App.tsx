@@ -216,7 +216,8 @@ export function App() {
         onText={openText}
         onFile={openFile}
         onSample={openSample}
-        onStep={(step) => scene.current?.setStep(step)}
+        animate={!reducedMotion}
+        onFly={(position, caught) => scene.current?.fly(position, caught)}
       />
       {dragging && <div className="drop">Drop the .eml to analyze it</div>}
       <div className={caption ? "caption on" : "caption"}>{caption}</div>

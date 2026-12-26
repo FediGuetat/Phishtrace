@@ -1,4 +1,5 @@
 import { hash } from "../analysis";
+import { TRICKS } from "../tour";
 
 export type Point = [number, number, number];
 type Line = [x1: number, y1: number, x2: number, y2: number];
@@ -59,7 +60,7 @@ export function makeDots(count: number) {
   const stars = makeStars(count, random);
   const envelope = makeEnvelope(parts, random);
   const open = openEnvelope(envelope, parts);
-  const idle = makePrint(hash("phishtrace"), 4, stars, parts);
+  const idle = makePrint(hash("phishtrace"), TRICKS, stars, parts);
   return { parts, randoms, delays, curls, colors, stars, envelope, open, idle };
 }
 

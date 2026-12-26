@@ -102,9 +102,65 @@ header small {
   z-index: 3;
   inset: 0 0 auto;
 }
-.start section {
-  position: relative;
-  min-height: 100vh;
+.start.tall {
+  height: 650vh;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  perspective: 1200px;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 70px clamp(16px, 6vw, 96px) 24px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.layer.right {
+  justify-content: flex-end;
+}
+.layer > * {
+  pointer-events: auto;
+}
+.rail {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+}
+.rail button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.rail button::before {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin: auto;
+  border-radius: 99px;
+  background: var(--dim);
+  opacity: 0.5;
+  transition:
+    height 0.3s,
+    background 0.3s;
+}
+.rail button[aria-current]::before {
+  height: 20px;
+  background: var(--uv);
+  opacity: 1;
+}
+.rail button:focus-visible {
+  outline: 2px solid var(--uv);
 }
 .more {
   position: absolute;
@@ -122,17 +178,41 @@ header small {
 .more:focus-visible {
   color: var(--ink);
 }
-.tour section {
-  display: flex;
-  align-items: center;
-  padding: 80px clamp(16px, 6vw, 96px);
-}
 .card {
-  width: min(520px, 100%);
+  width: min(500px, 100%);
+  padding: 26px 28px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: rgba(12, 10, 26, 0.88);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+.card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 18px 0 0;
+  font-size: 14px;
+}
+.card dt {
+  color: var(--uv);
+}
+.card dd {
+  margin: 0;
+}
+.card .sum {
+  margin: 18px 0 0;
+  font-size: 14px;
+}
+.judges strong {
+  display: inline;
+}
+.judges b {
+  float: right;
+  font-weight: 600;
 }
 .card h2 {
   font-weight: 300;
-  font-size: clamp(28px, 4vw, 46px);
+  font-size: clamp(26px, 3vw, 36px);
   line-height: 1.1;
   letter-spacing: -0.02em;
   margin: 0 0 14px;
@@ -618,15 +698,26 @@ li span {
   .more {
     bottom: 2px;
   }
-  .tour section {
+  .layer {
     align-items: flex-end;
-    padding: 80px 12px 16px;
+    padding: 80px 12px 12px;
+  }
+  .rail {
+    display: none;
   }
   .card {
-    padding: 18px;
-    border: 1px solid var(--line);
+    padding: 16px 18px;
     border-radius: 18px;
     background: rgba(12, 10, 26, 0.92);
+  }
+  .card h2 {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+  .card dl {
+    margin-top: 12px;
+    gap: 6px 12px;
+    font-size: 13px;
   }
   .card p,
   .mail {

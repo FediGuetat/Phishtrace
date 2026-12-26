@@ -6,6 +6,8 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { CopyShader } from "three/addons/shaders/CopyShader.js";
 import { hash, type Result, type Trace } from "../analysis";
 import type { Level } from "../api";
+import { QUIZ_STEP, SPLIT_STEP } from "../tour";
+import { HOME, makePoses, mix, poseAt } from "./flight";
 import { MAX_MARKS, dotFragment, simpleVertex, storyVertex } from "./shaders";
 import {
   FLAP_OPEN,
@@ -42,20 +44,6 @@ const ENDING: Record<Level, string> = {
   low: "uCalm",
 };
 const SCROLL_KEYS = /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/;
-
-// parts of the start page, a number is one of the tricks
-export type Step = "top" | "0" | "1" | "2" | "3" | "split" | "judge" | "caught";
-// how much closer the camera goes and how far the print turns
-const STEP_VIEWS: Record<Step, [zoom: number, turn: number]> = {
-  top: [0, 0],
-  "0": [0.6, 0.3],
-  "1": [0.6, -0.35],
-  "2": [0.6, -0.3],
-  "3": [0.6, 0.35],
-  split: [0, -0.1],
-  judge: [0.3, 0.2],
-  caught: [0.3, 0.2],
-};
 
 export interface SceneState {
   playing: boolean;
@@ -121,8 +109,10 @@ export class Scene {
   private timeline: tl.Timeline | null = null;
   private keyframes = tl.makeKeyframes(null, isSmall());
   private score = 0;
-  private step: Step = "top";
-  private stepView = { zoom: 0, turn: 0 };
+  private position = 0;
+  private caught = false;
+  private pose = HOME;
+  private poses = makePoses(this.dots.idle.markCenters, isSmall());
   private level: Level = "low";
   private speed = 1;
   private time = -4;
@@ -252,8 +242,10 @@ export class Scene {
     this.lightsOff = off;
   }
 
-  setStep(step: Step): void {
-    this.step = step;
+  // where the visitor is on the start page
+  fly(position: number, caught: boolean): void {
+    this.position = position;
+    this.caught = caught;
   }
 
   highlight(mark: number): void {
@@ -330,6 +322,7 @@ export class Scene {
     this.renderer.setSize(innerWidth, innerHeight);
     this.composer.setSize(innerWidth, innerHeight);
     this.keyframes = tl.makeKeyframes(this.timeline, isSmall());
+    this.poses = makePoses(this.dots.idle.markCenters, isSmall());
     this.setTrackHeight();
   }
 
@@ -657,29 +650,29 @@ export class Scene {
     });
   }
 
-  // the start page changes the print while people scroll through it
+  // the start page changes the print while people fly through it
   private moveTour(dt: number): void {
     const uniforms = this.material.uniforms;
-    const step = this.timeline ? "top" : this.step;
-    const [zoom, turn] = STEP_VIEWS[step];
-    const move = this.reducedMotion ? 1 : Math.min(1, dt * 4);
+    const position = this.timeline ? 0 : this.position;
+    const move = this.reducedMotion ? 1 : Math.min(1, dt * 9);
     const ease = (from: number, to: number) => from + (to - from) * move;
-    this.stepView.zoom = ease(this.stepView.zoom, zoom);
-    this.stepView.turn = ease(this.stepView.turn, turn);
-    uniforms.uSplit.value = ease(uniforms.uSplit.value, step === "split" ? 1 : 0);
+    this.pose = mix(this.pose, poseAt(position, this.poses), move);
+    const near = (step: number) => tl.clamp01(1 - Math.abs(position - step));
+    uniforms.uSplit.value = ease(uniforms.uSplit.value, near(SPLIT_STEP));
     if (this.timeline) return;
 
     uniforms.uSplitStep.value.set(...(isSmall() ? [1.45, 0] : [0, -1.5]));
     uniforms.uShake.value = 0;
     const reveal: Float32Array = uniforms.uReveal.value;
     reveal.forEach((value, k) => {
-      reveal[k] = ease(value, step === String(k) ? 1.3 : 0);
+      reveal[k] = ease(value, near(k + 1) * 1.2);
     });
-    if (step === "caught") {
+    const broken = this.caught ? near(QUIZ_STEP) : 0;
+    if (broken) {
       this.level = "high";
       uniforms.uLevel.value.set(...GLOW.high);
     }
-    this.showEnding(ease(uniforms.uTint.value, step === "caught" ? 1 : 0));
+    this.showEnding(ease(uniforms.uTint.value, broken));
   }
 
   private showEnding(strength: number): void {
@@ -748,17 +741,28 @@ export class Scene {
     );
     const smooth = Math.min(1, dt * 3);
     const tilt = this.reducedMotion ? 0 : 1;
-    group.position.set(x, y, 0);
+    const { pose } = this;
     group.scale.setScalar(scale);
     turn.y +=
       ((mouse.x * 0.28 + Math.sin(clock * 0.3) * 0.05) * tilt - turn.y) * smooth;
     turn.x += (-mouse.y * 0.16 * tilt - turn.x) * smooth;
-    group.rotation.set(turnX + turn.x, turnY + turn.y + this.stepView.turn, 0);
+    group.rotation.set(
+      turnX + turn.x + pose.turnX,
+      turnY + turn.y + pose.turnY,
+      pose.roll,
+    );
+    // move the print so that the anchor and not its middle is in view
+    const target = new THREE.Vector3(x + pose.x, y + pose.y, 0);
+    const anchor = new THREE.Vector3(pose.anchorX, pose.anchorY, pose.anchorZ);
+    group.position
+      .copy(target)
+      .sub(anchor.multiplyScalar(scale).applyEuler(group.rotation));
+    this.farStars.position.z = pose.stars;
     this.farStars.rotation.z = clock * 0.004 * tilt;
-    camera.position.z = distance - this.stepView.zoom;
+    camera.position.z = distance + pose.distance;
     camera.position.x += (mouse.x * 0.25 * tilt - camera.position.x) * smooth * 0.5;
     camera.lookAt(0, 0, 0);
-    this.material.uniforms.uFocus.value = camera.position.distanceTo(group.position);
+    this.material.uniforms.uFocus.value = camera.position.distanceTo(target);
   }
 
   private placeTags(): void {
