@@ -69,8 +69,19 @@ header {
   display: flex;
   gap: 10px;
   align-items: center;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-weight: 600;
   font-size: 17px;
+  cursor: pointer;
+}
+.logo:focus-visible {
+  outline: 2px solid var(--uv);
+  outline-offset: 4px;
 }
 .logo img {
   width: 26px;
@@ -331,11 +342,6 @@ h1 {
   border-color: var(--uv);
   background: rgba(40, 30, 90, 0.6);
   outline: none;
-}
-.note {
-  font-size: 13px;
-  color: var(--dim);
-  margin-top: 16px;
 }
 [hidden] {
   display: none !important;
@@ -744,10 +750,6 @@ li span {
   }
   .picks {
     margin-top: 6px;
-  }
-  .note {
-    margin-top: 12px;
-    font-size: 12px;
   }
   header {
     gap: 8px;

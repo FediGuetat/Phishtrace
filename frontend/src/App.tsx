@@ -27,6 +27,7 @@ export function App() {
   const run = useRef(0);
 
   const [view, setView] = useState(START);
+  const [step, setStep] = useState(0);
   const [animated, setAnimated] = useState(true);
   const [lampOn, setLampOn] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -87,6 +88,15 @@ export function App() {
     history.replaceState(null, "", location.pathname);
     if (!scene.current) setView(START);
     else if (view.playing) scene.current.rewind();
+  }
+
+  function goHome() {
+    // an analysis that is still running must not open its result later
+    run.current++;
+    setBusy(false);
+    setError("");
+    setStep(0);
+    goBack();
   }
 
   function openText(text: string) {
@@ -191,9 +201,16 @@ export function App() {
   return (
     <>
       <div ref={host} aria-hidden="true" />
-      <Header fps={view.fps} lampOn={lampOn} onLamp={() => setLampOn(!lampOn)} />
+      <Header
+        fps={view.fps}
+        lampOn={lampOn}
+        onLamp={() => setLampOn(!lampOn)}
+        onHome={goHome}
+      />
       <StartPage
         hidden={playing}
+        step={step}
+        onStep={setStep}
         busy={busy}
         error={error}
         onText={openText}

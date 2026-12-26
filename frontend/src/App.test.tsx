@@ -125,3 +125,19 @@ test("one scroll on the start page moves one card", () => {
   fireEvent.keyDown(document.body, { key: "ArrowUp" });
   expect(current()).toBe("Check an email");
 });
+
+test("the logo leads back to the paste box and drops a running analysis", async () => {
+  stubApi(EMAIL);
+  render(<App />);
+  const step = () => document.querySelector(".rail [aria-current]");
+
+  fireEvent.keyDown(document.body, { key: "End" });
+  expect(step()?.getAttribute("aria-label")).toBe("Real or fake?");
+  fireEvent.click(screen.getByText("See how it works", { exact: false }));
+  fireEvent.click(screen.getByText("PayPal warning"));
+  fireEvent.click(screen.getByText("Phishtrace", { selector: ".logo" }));
+  await new Promise((done) => setTimeout(done, 50));
+
+  expect(step()?.getAttribute("aria-label")).toBe("Check an email");
+  expect(document.querySelector(".verdict")).toBeNull();
+});

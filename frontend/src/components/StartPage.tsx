@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, type FormEvent } from "react";
 import { TITLES } from "../labels";
 import { SAMPLES } from "../samples";
 import {
@@ -30,6 +30,8 @@ const KEYS: Record<string, number> = {
 
 interface Props {
   hidden: boolean;
+  step: number;
+  onStep(step: number): void;
   busy: boolean;
   error: string;
   onText(text: string): void;
@@ -40,22 +42,21 @@ interface Props {
 }
 
 export function StartPage(props: Props) {
-  const { hidden, busy, error, onText, onFile, onSample, onFly } = props;
+  const { hidden, step, onStep, busy, error, onText, onFile, onSample, onFly } = props;
   const page = useRef<HTMLElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
 
-  const [step, setStep] = useState(0);
   const caught = useRef(false);
 
   function goTo(step: number) {
-    setStep(Math.min(QUIZ_STEP, Math.max(0, step)));
+    onStep(Math.min(QUIZ_STEP, Math.max(0, step)));
   }
 
   const move = useEffectEvent((flight: Flight, seconds: number) => {
     if (hidden) {
       Object.assign(flight, { position: 0, speed: 0 });
-      if (step) setStep(0);
+      if (step) onStep(0);
     } else glide(flight, step, seconds);
     onFly(flight.position, caught.current);
   });
@@ -174,11 +175,6 @@ export function StartPage(props: Props) {
                   {label}
                 </button>
               ))}
-            </div>
-            <div className="note">
-              The score is made on this computer. The AI report is written by Google
-              Gemini, so each email is also sent to Google, which may use it to improve
-              its products. Links are not sent.
             </div>
           </div>
           <button className="more" hidden={hidden} onClick={() => goTo(1)}>

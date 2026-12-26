@@ -2,15 +2,16 @@ interface Props {
   fps: number;
   lampOn: boolean;
   onLamp(): void;
+  onHome(): void;
 }
 
-export function Header({ fps, lampOn, onLamp }: Props) {
+export function Header({ fps, lampOn, onLamp, onHome }: Props) {
   return (
     <header>
-      <div className="logo">
+      <button className="logo" title="Back to the start" onClick={onHome}>
         <img src="/logo.svg" alt="" />
         Phishtrace
-      </div>
+      </button>
       <button
         className="btn lamp"
         aria-pressed={lampOn}
