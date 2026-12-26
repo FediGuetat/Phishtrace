@@ -59,7 +59,7 @@ export function makeDots(count: number) {
   const stars = makeStars(count, random);
   const envelope = makeEnvelope(parts, random);
   const open = openEnvelope(envelope, parts);
-  const idle = makePrint(hash("phishtrace"), 0, stars, parts);
+  const idle = makePrint(hash("phishtrace"), 4, stars, parts);
   return { parts, randoms, delays, curls, colors, stars, envelope, open, idle };
 }
 

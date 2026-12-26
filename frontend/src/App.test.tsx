@@ -54,7 +54,7 @@ test("a link never asks for an ai report", async () => {
   submit("https://shop.com/a");
 
   await screen.findByText("Looks clean");
-  expect(screen.queryByText("AI report")).toBeNull();
+  expect(screen.queryByText("AI report", { selector: "h2" })).toBeNull();
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
@@ -100,4 +100,16 @@ test("html from the email stays plain text", async () => {
   expect(screen.getByText(detail)).toBeTruthy();
   expect(document.querySelector(".verdict img")).toBeNull();
   expect(document.querySelector(".src mark")?.textContent).toContain("evil.com");
+});
+
+test("the quiz on the start page explains the trick and opens the analysis", async () => {
+  const fetch = stubApi(EMAIL);
+  render(<App />);
+
+  fireEvent.click(screen.getByText("Real", { selector: "button" }));
+  expect(screen.getByText("It is fake.")).toBeTruthy();
+  fireEvent.click(screen.getByText("See the full analysis"));
+
+  await screen.findByText("Looks clean");
+  expect(fetch.mock.calls[0][1].body).toContain("rnicrosoft.com");
 });

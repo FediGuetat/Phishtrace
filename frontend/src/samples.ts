@@ -39,3 +39,14 @@ Sam
 `,
   },
 };
+
+// the email that visitors judge on the start page
+export const QUIZ = `From: Microsoft Account Team <security@rnicrosoft.com>
+To: you@example.com
+Subject: New sign-in to your account
+Content-Type: text/html; charset="utf-8"
+
+<p>We noticed a new sign-in from Windows. If this was you, you can ignore this email.
+If not, check your recent activity:</p>
+<p><a href="http://rnicrosoft.com/activity">https://account.microsoft.com/activity</a></p>
+`;

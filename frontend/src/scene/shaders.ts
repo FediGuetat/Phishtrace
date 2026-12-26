@@ -29,7 +29,8 @@ export const storyVertex = `
 attribute vec3 aFrom; attribute vec3 aCurl; attribute vec3 aColor;
 attribute float aFromS; attribute float aToS; attribute float aDelay; attribute float aRand; attribute float aPart; attribute float aReg;
 uniform float uTime, uPR, uLamp, uP, uFlap, uLift, uLetter, uEnv, uShake, uTint, uTintAmt, uFocus, uSway, uDark;
-uniform float uCrack, uFlicker, uCalm;
+uniform float uCrack, uFlicker, uCalm, uSplit;
+uniform vec2 uSplitStep;
 uniform float uReveal[${MAX_MARKS}];
 uniform vec3 uMouse, uLevel;
 varying vec3 vColor; varying float vAlpha;
@@ -47,13 +48,22 @@ void main(){
  if (letter) p.y += uLift;
  vec3 col = aColor;
  float rv = aReg > -.5 ? uReveal[int(aReg + .5)] : 0.;
- if (rv > 0.) {
+ if (rv > .01) {
   p.xy += p.xy * .07 * rv + vec2(sin(uTime * 9. + aRand * 50.), cos(uTime * 8. + aRand * 40.)) * .012 * rv * uSway;
   p.z += .08 * rv;
   col = mix(col, vec3(1.3, .36, .26), rv);
   s *= 1. + .7 * rv;
  } else if (letter) {
   col = mix(col, uLevel, uTintAmt * uTint);
+ }
+ if (letter && uSplit > 0.) {
+  // every dot joins one of three small prints
+  float group = floor(aRand * 3.);
+  vec3 small = vec3(p.xy * .46 + uSplitStep * (group - 1.), p.z * .46);
+  p = mix(p, small, uSplit);
+  s *= 1. - .3 * uSplit;
+  vec3 tone = group < .5 ? vec3(.62, .5, 1.2) : group < 1.5 ? vec3(.3, .75, 1.2) : vec3(1.15, .45, .85);
+  col = mix(col, tone, uSplit);
  }
  if (letter && uCrack > 0.) {
   // the print breaks into pieces along jagged lines from the middle

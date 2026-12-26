@@ -14,14 +14,10 @@
   min-width: 0;
 }
 html {
-  overflow: hidden;
   scrollbar-width: none;
 }
 html::-webkit-scrollbar {
   display: none;
-}
-html.playing {
-  overflow-y: auto;
 }
 body {
   margin: 0;
@@ -66,6 +62,7 @@ header {
   align-items: center;
   gap: 16px;
   padding: 18px clamp(16px, 4vw, 48px);
+  background: linear-gradient(var(--bg), transparent);
 }
 .logo {
   order: 1;
@@ -100,9 +97,116 @@ header small {
   color: var(--dim);
   font-size: 13px;
 }
-.intro {
-  position: fixed;
+.start {
+  position: absolute;
   z-index: 3;
+  inset: 0 0 auto;
+}
+.start section {
+  position: relative;
+  min-height: 100vh;
+}
+.more {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font-size: 14px;
+}
+.more:hover,
+.more:focus-visible {
+  color: var(--ink);
+}
+.tour section {
+  display: flex;
+  align-items: center;
+  padding: 80px clamp(16px, 6vw, 96px);
+}
+.card {
+  width: min(520px, 100%);
+}
+.card h2 {
+  font-weight: 300;
+  font-size: clamp(28px, 4vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0 0 14px;
+}
+.card small {
+  color: var(--uv);
+  font-size: 14px;
+}
+.card p {
+  color: var(--dim);
+  margin: 0 0 18px;
+  max-width: 46ch;
+}
+.card p strong {
+  color: var(--ink);
+}
+.example {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(20, 16, 40, 0.9);
+  overflow-wrap: anywhere;
+}
+.example > span {
+  display: inline-block;
+  min-width: 58px;
+  margin-right: 6px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.example mark {
+  padding: 1px 3px;
+  border-radius: 4px;
+  color: #ffd9d2;
+  background: rgba(255, 90, 69, 0.35);
+}
+.mail {
+  margin-bottom: 16px;
+  font-size: 15px;
+}
+.mail p {
+  margin: 10px 0;
+}
+.mail u {
+  color: var(--uv);
+}
+.mail:not(.solved) mark {
+  padding: 0;
+  color: inherit;
+  background: none;
+}
+.judges {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.judges li {
+  display: block;
+  padding-left: 16px;
+  border-left: 3px solid #9d80ff;
+}
+.judges li:nth-child(2) {
+  border-color: #4dbfff;
+}
+.judges li:nth-child(3) {
+  border-color: #ff73d9;
+}
+.judges p {
+  margin: 4px 0 0;
+}
+.intro {
+  position: absolute;
   left: clamp(16px, 6vw, 96px);
   top: 50%;
   transform: translateY(-50%);
@@ -511,9 +615,30 @@ li span {
   background: rgba(12, 10, 26, 0.8);
 }
 @media (max-width: 760px) {
+  .more {
+    bottom: 2px;
+  }
+  .tour section {
+    align-items: flex-end;
+    padding: 80px 12px 16px;
+  }
+  .card {
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(12, 10, 26, 0.92);
+  }
+  .card p,
+  .mail {
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+  .judges {
+    gap: 12px;
+  }
   .intro {
     top: auto;
-    bottom: 20px;
+    bottom: 44px;
     transform: none;
   }
   .intro.gone {
@@ -527,7 +652,7 @@ li span {
     margin-bottom: 14px;
   }
   .own textarea {
-    height: 92px;
+    height: 70px;
   }
   .status {
     margin-top: 6px;

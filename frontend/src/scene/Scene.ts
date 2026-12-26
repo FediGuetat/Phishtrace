@@ -43,6 +43,20 @@ const ENDING: Record<Level, string> = {
 };
 const SCROLL_KEYS = /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/;
 
+// parts of the start page, a number is one of the tricks
+export type Step = "top" | "0" | "1" | "2" | "3" | "split" | "judge" | "caught";
+// how much closer the camera goes and how far the print turns
+const STEP_VIEWS: Record<Step, [zoom: number, turn: number]> = {
+  top: [0, 0],
+  "0": [0.6, 0.3],
+  "1": [0.6, -0.35],
+  "2": [0.6, -0.3],
+  "3": [0.6, 0.35],
+  split: [0, -0.1],
+  judge: [0.3, 0.2],
+  caught: [0.3, 0.2],
+};
+
 export interface SceneState {
   playing: boolean;
   verdict: boolean;
@@ -86,7 +100,6 @@ export class Scene {
 
   private dotCount = isSmall() ? 13000 : 22000;
   private dots = makeDots(this.dotCount);
-  private noMarks = new Float32Array(this.dotCount).fill(-1);
   private print: Print = this.dots.idle;
   // stars to print, print to envelope, open envelope to the print of the email
   private segment = -1;
@@ -108,6 +121,8 @@ export class Scene {
   private timeline: tl.Timeline | null = null;
   private keyframes = tl.makeKeyframes(null, isSmall());
   private score = 0;
+  private step: Step = "top";
+  private stepView = { zoom: 0, turn: 0 };
   private level: Level = "low";
   private speed = 1;
   private time = -4;
@@ -172,7 +187,6 @@ export class Scene {
     cancelAnimationFrame(this.frameId);
     this.listeners.abort();
     this.clearStory();
-    document.documentElement.classList.remove("playing");
     this.host.replaceChildren();
     this.composer.dispose();
     this.renderer.dispose();
@@ -202,7 +216,6 @@ export class Scene {
     this.material.uniforms.uLevel.value.set(...GLOW[result.level]);
     this.speed = quick ? this.timeline.end / QUICK_SECONDS : 1;
 
-    document.documentElement.classList.add("playing");
     this.mode = "play";
     this.setTrackHeight();
     this.targetTime = 0;
@@ -237,6 +250,10 @@ export class Scene {
 
   setLightsOff(off: boolean): void {
     this.lightsOff = off;
+  }
+
+  setStep(step: Step): void {
+    this.step = step;
   }
 
   highlight(mark: number): void {
@@ -441,7 +458,7 @@ export class Scene {
       ["aFrom", stars.positions.slice(), 3],
       ["aToS", stars.sizes.slice(), 1],
       ["aFromS", stars.sizes.slice(), 1],
-      ["aReg", this.noMarks.slice(), 1],
+      ["aReg", this.dots.idle.marks.slice(), 1],
       ["aCurl", curls, 3],
       ["aColor", colors, 3],
       ["aDelay", delays, 1],
@@ -476,6 +493,8 @@ export class Scene {
         uCrack: { value: 0 },
         uFlicker: { value: 0 },
         uCalm: { value: 0 },
+        uSplit: { value: 0 },
+        uSplitStep: { value: new THREE.Vector2() },
         uLevel: { value: new THREE.Vector3(1, 1, 1) },
         uReveal: { value: new Float32Array(MAX_MARKS) },
       },
@@ -491,7 +510,7 @@ export class Scene {
       [idle, envelope],
       [open, this.print],
     ][segment];
-    const marks = segment === 2 ? this.print.marks : this.noMarks;
+    const { marks } = segment === 2 ? this.print : idle;
     this.send("aFrom", from.positions);
     this.send("position", to.positions);
     this.send("aFromS", from.sizes);
@@ -573,7 +592,6 @@ export class Scene {
     this.timeline = null;
     this.keyframes = tl.makeKeyframes(null, isSmall());
     this.clearStory();
-    document.documentElement.classList.remove("playing");
     this.setTrackHeight();
     scrollTo(0, 0);
     this.lampStrength = 0.8;
@@ -619,12 +637,8 @@ export class Scene {
   private moveStory(dt: number): void {
     const uniforms = this.material.uniforms;
     const { timeline, time } = this;
-    if (!timeline) {
-      uniforms.uReveal.value.fill(0);
-      uniforms.uShake.value = 0;
-      this.showEnding(0);
-      return;
-    }
+    this.moveTour(dt);
+    if (!timeline) return;
     const verdict = time >= timeline.verdict;
     this.moveMarks(timeline, dt);
     this.moveThreads(timeline);
@@ -641,6 +655,31 @@ export class Scene {
       caption: tl.captionAt(time, timeline),
       button: this.autoplay ? "Pause" : this.atEnd() ? "Replay" : "Play",
     });
+  }
+
+  // the start page changes the print while people scroll through it
+  private moveTour(dt: number): void {
+    const uniforms = this.material.uniforms;
+    const step = this.timeline ? "top" : this.step;
+    const [zoom, turn] = STEP_VIEWS[step];
+    const move = this.reducedMotion ? 1 : Math.min(1, dt * 4);
+    const ease = (from: number, to: number) => from + (to - from) * move;
+    this.stepView.zoom = ease(this.stepView.zoom, zoom);
+    this.stepView.turn = ease(this.stepView.turn, turn);
+    uniforms.uSplit.value = ease(uniforms.uSplit.value, step === "split" ? 1 : 0);
+    if (this.timeline) return;
+
+    uniforms.uSplitStep.value.set(...(isSmall() ? [1.45, 0] : [0, -1.5]));
+    uniforms.uShake.value = 0;
+    const reveal: Float32Array = uniforms.uReveal.value;
+    reveal.forEach((value, k) => {
+      reveal[k] = ease(value, step === String(k) ? 1.3 : 0);
+    });
+    if (step === "caught") {
+      this.level = "high";
+      uniforms.uLevel.value.set(...GLOW.high);
+    }
+    this.showEnding(ease(uniforms.uTint.value, step === "caught" ? 1 : 0));
   }
 
   private showEnding(strength: number): void {
@@ -714,9 +753,9 @@ export class Scene {
     turn.y +=
       ((mouse.x * 0.28 + Math.sin(clock * 0.3) * 0.05) * tilt - turn.y) * smooth;
     turn.x += (-mouse.y * 0.16 * tilt - turn.x) * smooth;
-    group.rotation.set(turnX + turn.x, turnY + turn.y, 0);
+    group.rotation.set(turnX + turn.x, turnY + turn.y + this.stepView.turn, 0);
     this.farStars.rotation.z = clock * 0.004 * tilt;
-    camera.position.z = distance;
+    camera.position.z = distance - this.stepView.zoom;
     camera.position.x += (mouse.x * 0.25 * tilt - camera.position.x) * smooth * 0.5;
     camera.lookAt(0, 0, 0);
     this.material.uniforms.uFocus.value = camera.position.distanceTo(group.position);
