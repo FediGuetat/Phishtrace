@@ -36,7 +36,7 @@ export function App() {
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [raw, setRaw] = useState<RawEmail | null>(null);
-  const [report, setReport] = useState<Report>({ status: "idle" });
+  const [report, setReport] = useState<Report>({ status: "loading" });
   const [awake, setAwake] = useState(false);
   const [hoverMark, setHoverMark] = useState(-1);
   const [openMark, setOpenMark] = useState(-1);
@@ -57,7 +57,6 @@ export function App() {
       if (mine !== run.current) return;
       setResult(result);
       setRaw(email);
-      setReport({ status: "idle" });
       setHoverMark(-1);
       setOpenMark(-1);
       history.replaceState(null, "", sample ? "#" + sample : location.pathname);
@@ -65,6 +64,7 @@ export function App() {
         // the full story only plays the first time
         scene.current.play(result, localStorage.getItem("story") === "seen");
       } else setView({ ...START, playing: true, verdict: true });
+      if (email) void writeReport(email);
     } catch (error) {
       if (mine !== run.current) return;
       goBack();
@@ -264,7 +264,7 @@ export function App() {
               key={result.seed}
               report={report}
               visible={verdict}
-              onWrite={() => writeReport(raw)}
+              onRetry={() => writeReport(raw)}
             />
           )}
         </Verdict>

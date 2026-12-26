@@ -30,7 +30,7 @@ function submit(text: string) {
   fireEvent.click(screen.getByText("Analyze"));
 }
 
-test("writes the ai report only after a click", async () => {
+test("shows the score first and then the ai report", async () => {
   let answer = (_response: Response) => {};
   const slowReport = new Promise<Response>((resolve) => (answer = resolve));
   const fetch = stubApi(EMAIL);
@@ -38,8 +38,6 @@ test("writes the ai report only after a click", async () => {
   submit("Subject: hi\n\nhello");
 
   await screen.findByText("Looks clean");
-  expect(fetch).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByText("Write AI report"));
   expect(screen.getByText("Writing the report…")).toBeTruthy();
   answer(Response.json({ ...EMAIL, explanation: REPORT }));
   await waitFor(() => expect(screen.getAllByText(/Looks fine/).length).toBe(2));
@@ -49,7 +47,6 @@ test("a failed report can be asked for again", async () => {
   stubApi(EMAIL, EMAIL, { ...EMAIL, explanation: REPORT });
   submit("Subject: hi\n\nhello");
 
-  fireEvent.click(await screen.findByText("Write AI report"));
   fireEvent.click(await screen.findByText("Ask again"));
 
   await waitFor(() => expect(screen.getAllByText(/Looks fine/).length).toBe(2));
@@ -68,7 +65,7 @@ test("html inside an email is shown as text and never runs", async () => {
   });
   submit(`Subject: ${attack}\n\n${attack}`);
 
-  fireEvent.click(await screen.findByText("Write AI report"));
+  await screen.findByText("Looks clean");
   await waitFor(() => expect(document.body.textContent).toContain(attack));
   expect(document.querySelector("img[src=x]")).toBeNull();
   expect(document.querySelector("a[href^=javascript]")).toBeNull();
@@ -138,7 +135,7 @@ test("the quiz on the start page explains the trick and opens the analysis", asy
   fireEvent.click(screen.getByText("See the full analysis"));
 
   await screen.findByText("High risk");
-  expect(fetch).not.toHaveBeenCalled();
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/analyze?explanation=true"]);
 });
 
 test("examples work while the server sleeps but own emails wait for it", async () => {
