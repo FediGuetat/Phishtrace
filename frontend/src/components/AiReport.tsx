@@ -9,16 +9,15 @@ interface Props {
   report: Report;
   // the text types itself out once the panel can be seen
   visible: boolean;
-  animate: boolean;
   onRetry(): void;
 }
 
-export function AiReport({ report, visible, animate, onRetry }: Props) {
+export function AiReport({ report, visible, onRetry }: Props) {
   const text = report.status === "done" ? report.text : "";
   const [typed, setTyped] = useState(0);
 
   useEffect(() => {
-    if (!text || !visible || !animate) return;
+    if (!text || !visible) return;
     const start = performance.now();
     const timer = setInterval(() => {
       const letters = ((performance.now() - start) / 1000) * LETTERS_PER_SECOND;
@@ -26,7 +25,7 @@ export function AiReport({ report, visible, animate, onRetry }: Props) {
       if (letters >= text.length) clearInterval(timer);
     }, 30);
     return () => clearInterval(timer);
-  }, [text, visible, animate]);
+  }, [text, visible]);
 
   return (
     <section className="report">
@@ -34,7 +33,7 @@ export function AiReport({ report, visible, animate, onRetry }: Props) {
       {report.status === "loading" && <p role="status">Writing the report…</p>}
       {report.status === "done" && (
         <>
-          <p aria-hidden="true">{animate ? text.slice(0, typed) : text}</p>
+          <p aria-hidden="true">{text.slice(0, typed)}</p>
           <p className="sr">{text}</p>
         </>
       )}

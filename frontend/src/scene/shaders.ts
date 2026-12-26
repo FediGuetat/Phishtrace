@@ -14,12 +14,12 @@ void main(){
 // far stars and the ghost print share one simple shader
 export const simpleVertex = `
 attribute vec3 aColor; attribute float aSize; attribute float aRand;
-uniform float uTime, uPR, uSway, uOpacity;
+uniform float uTime, uPR, uOpacity;
 varying vec3 vColor; varying float vAlpha;
 void main(){
  vec4 mv = modelViewMatrix * vec4(position, 1.);
  gl_Position = projectionMatrix * mv;
- float tw = mix(1., .72 + .28 * sin(uTime * 1.8 + aRand * 40.), uSway);
+ float tw = .72 + .28 * sin(uTime * 1.8 + aRand * 40.);
  gl_PointSize = aSize * tw * uPR * (30. / -mv.z);
  vColor = aColor; vAlpha = tw * .6 * uOpacity;
 }`;
@@ -28,7 +28,7 @@ void main(){
 export const storyVertex = `
 attribute vec3 aFrom; attribute vec3 aCurl; attribute vec3 aColor;
 attribute float aFromS; attribute float aToS; attribute float aDelay; attribute float aRand; attribute float aPart; attribute float aReg;
-uniform float uTime, uPR, uLamp, uP, uFlap, uLift, uLetter, uEnv, uShake, uTint, uTintAmt, uFocus, uSway, uDark;
+uniform float uTime, uPR, uLamp, uP, uFlap, uLift, uLetter, uEnv, uShake, uTint, uTintAmt, uFocus, uDark;
 uniform float uCrack, uFlicker, uCalm, uSplit;
 uniform vec2 uSplitStep;
 uniform float uReveal[${MAX_MARKS}];
@@ -49,7 +49,7 @@ void main(){
  vec3 col = aColor;
  float rv = aReg > -.5 ? uReveal[int(aReg + .5)] : 0.;
  if (rv > .01) {
-  p.xy += p.xy * .07 * rv + vec2(sin(uTime * 9. + aRand * 50.), cos(uTime * 8. + aRand * 40.)) * .012 * rv * uSway;
+  p.xy += p.xy * .07 * rv + vec2(sin(uTime * 9. + aRand * 50.), cos(uTime * 8. + aRand * 40.)) * .012 * rv;
   p.z += .08 * rv;
   col = mix(col, vec3(1.3, .36, .26), rv);
   s *= 1. + .7 * rv;
@@ -80,18 +80,18 @@ void main(){
  float blink = 1.;
  if (letter && uFlicker > 0.) {
   // slow on purpose because fast flashing can harm people
-  float patchy = sin(p.x * 3.1 + uTime * 1.3 * uSway) * sin(p.y * 2.7 - uTime * 1.9 * uSway);
+  float patchy = sin(p.x * 3.1 + uTime * 1.3) * sin(p.y * 2.7 - uTime * 1.9);
   float lit = smoothstep(-.15, .35, patchy);
   blink = mix(1., mix(.28, 1.15, lit), uFlicker);
  }
  if (letter && uCalm > 0.) {
-  float wave = sin(length(p.xy) * 3.2 - uTime * 1.4 * uSway);
+  float wave = sin(length(p.xy) * 3.2 - uTime * 1.4);
   s *= 1. + uCalm * .3 * smoothstep(.3, 1., wave);
  }
  if (letter) p.xy += uShake * vec2(sin(uTime * 2.1 + aRand * 30.), cos(uTime * 1.7 + aRand * 25.));
  vec4 wp = modelMatrix * vec4(p, 1.);
  float lamp = uLamp * smoothstep(1.15, 0., distance(wp.xy, uMouse.xy));
- float tw = mix(1., .72 + .28 * sin(uTime * 1.8 + aRand * 40.), uSway);
+ float tw = .72 + .28 * sin(uTime * 1.8 + aRand * 40.);
  vec4 mv = viewMatrix * wp;
  gl_Position = projectionMatrix * mv;
  // dots away from the focus distance grow soft and dim, like a camera lens

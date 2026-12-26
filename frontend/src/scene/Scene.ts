@@ -141,7 +141,6 @@ export class Scene {
   constructor(
     private host: HTMLElement,
     private events: SceneEvents,
-    private reducedMotion: boolean,
   ) {
     this.renderer = new THREE.WebGLRenderer({
       antialias: false,
@@ -211,7 +210,6 @@ export class Scene {
     this.targetTime = 0;
     this.lampStrength = 0.5;
     this.startAutoplay(0);
-    this.autoplay = !this.reducedMotion;
     this.update({ playing: true });
   }
 
@@ -231,11 +229,6 @@ export class Scene {
     if (this.autoplay) this.autoplay = false;
     else if (this.atEnd()) this.replay();
     else this.startAutoplay(scrollY);
-  }
-
-  allowMotion(): void {
-    this.reducedMotion = false;
-    if (this.mode === "play") this.startAutoplay(scrollY);
   }
 
   setLightsOff(off: boolean): void {
@@ -406,7 +399,6 @@ export class Scene {
       uniforms: {
         uTime: { value: 0 },
         uPR: { value: this.renderer.getPixelRatio() },
-        uSway: { value: 1 },
         uOpacity: { value: 1 },
       },
     });
@@ -479,7 +471,6 @@ export class Scene {
         uEnv: { value: 1 },
         uShake: { value: 0 },
         uFocus: { value: 7 },
-        uSway: { value: 1 },
         uDark: { value: 0 },
         uTint: { value: 0 },
         uTintAmt: { value: 0.8 },
@@ -572,7 +563,7 @@ export class Scene {
       if (this.autoScroll >= end) this.autoplay = false;
     }
     if (this.mode === "intro") {
-      this.time = this.reducedMotion ? 0 : Math.min(0, this.time + dt);
+      this.time = Math.min(0, this.time + dt);
     } else {
       this.time += (this.targetTime - this.time) * Math.min(1, dt * 6);
     }
@@ -613,7 +604,6 @@ export class Scene {
       this.segment === 2 ? 1 - 0.3 * tl.span(time, tl.OPEN_END, tl.PRINT_TIME) : 1;
     for (const { uniforms } of this.materials()) {
       uniforms.uTime.value = this.clock;
-      uniforms.uSway.value = this.reducedMotion ? 0 : 1;
     }
   }
 
@@ -639,7 +629,7 @@ export class Scene {
     const nervous = (this.score / 100) * 0.03 * tl.clamp01((time - tl.MARKS_START) / 2);
     const ending = tl.span(time, timeline.verdict, 2);
     // trembling dots would blur the ending
-    uniforms.uShake.value = this.reducedMotion ? 0 : nervous * (1 - ending);
+    uniforms.uShake.value = nervous * (1 - ending);
     this.showEnding(ending);
 
     this.events.onProgress(tl.clamp01(time / timeline.end));
@@ -654,7 +644,7 @@ export class Scene {
   private moveTour(dt: number): void {
     const uniforms = this.material.uniforms;
     const position = this.timeline ? 0 : this.position;
-    const move = this.reducedMotion ? 1 : Math.min(1, dt * 9);
+    const move = Math.min(1, dt * 9);
     const ease = (from: number, to: number) => from + (to - from) * move;
     this.pose = mix(this.pose, poseAt(position, this.poses), move);
     const near = (step: number) => tl.clamp01(1 - Math.abs(position - step));
@@ -740,12 +730,10 @@ export class Scene {
       this.keyframes,
     );
     const smooth = Math.min(1, dt * 3);
-    const tilt = this.reducedMotion ? 0 : 1;
     const { pose } = this;
     group.scale.setScalar(scale);
-    turn.y +=
-      ((mouse.x * 0.28 + Math.sin(clock * 0.3) * 0.05) * tilt - turn.y) * smooth;
-    turn.x += (-mouse.y * 0.16 * tilt - turn.x) * smooth;
+    turn.y += (mouse.x * 0.28 + Math.sin(clock * 0.3) * 0.05 - turn.y) * smooth;
+    turn.x += (-mouse.y * 0.16 - turn.x) * smooth;
     group.rotation.set(
       turnX + turn.x + pose.turnX,
       turnY + turn.y + pose.turnY,
@@ -758,9 +746,9 @@ export class Scene {
       .copy(target)
       .sub(anchor.multiplyScalar(scale).applyEuler(group.rotation));
     this.farStars.position.z = pose.stars;
-    this.farStars.rotation.z = clock * 0.004 * tilt;
+    this.farStars.rotation.z = clock * 0.004;
     camera.position.z = distance + pose.distance;
-    camera.position.x += (mouse.x * 0.25 * tilt - camera.position.x) * smooth * 0.5;
+    camera.position.x += (mouse.x * 0.25 - camera.position.x) * smooth * 0.5;
     camera.lookAt(0, 0, 0);
     this.material.uniforms.uFocus.value = camera.position.distanceTo(target);
   }

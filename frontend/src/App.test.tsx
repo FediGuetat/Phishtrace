@@ -16,7 +16,6 @@ const REPORT = { summary: "Looks fine.", reasons: [], advice: "Nothing to do." }
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
-  vi.stubGlobal("matchMedia", () => ({ matches: true }));
 });
 
 function submit(text: string) {

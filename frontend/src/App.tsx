@@ -19,11 +19,6 @@ const START: SceneState = {
   fps: 0,
 };
 
-function prefersLessMotion(): boolean {
-  const asked = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return asked && localStorage.getItem("motion") !== "on";
-}
-
 export function App() {
   const host = useRef<HTMLDivElement>(null);
   const progress = useRef<HTMLElement>(null);
@@ -33,7 +28,6 @@ export function App() {
 
   const [view, setView] = useState(START);
   const [animated, setAnimated] = useState(true);
-  const [reducedMotion, setReducedMotion] = useState(prefersLessMotion);
   const [lampOn, setLampOn] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -120,12 +114,6 @@ export function App() {
     void show(() => analyzeEmail(raw), raw, key);
   }
 
-  function turnMotionOn() {
-    localStorage.setItem("motion", "on");
-    setReducedMotion(false);
-    scene.current?.allowMotion();
-  }
-
   const startScene = useEffectEvent(() => {
     const events = {
       onChange: (change: Partial<SceneState>) =>
@@ -137,7 +125,7 @@ export function App() {
       onOpenMark: toggleMark,
     };
     try {
-      scene.current = new Scene(host.current!, events, reducedMotion);
+      scene.current = new Scene(host.current!, events);
     } catch {
       // without webgl the result simply shows right away
       setAnimated(false);
@@ -203,12 +191,7 @@ export function App() {
   return (
     <>
       <div ref={host} aria-hidden="true" />
-      <Header
-        fps={view.fps}
-        lampOn={lampOn}
-        onLamp={() => setLampOn(!lampOn)}
-        onMotion={animated && reducedMotion ? turnMotionOn : undefined}
-      />
+      <Header fps={view.fps} lampOn={lampOn} onLamp={() => setLampOn(!lampOn)} />
       <StartPage
         hidden={playing}
         busy={busy}
@@ -216,7 +199,6 @@ export function App() {
         onText={openText}
         onFile={openFile}
         onSample={openSample}
-        animate={!reducedMotion}
         onFly={(position, caught) => scene.current?.fly(position, caught)}
       />
       {dragging && <div className="drop">Drop the .eml to analyze it</div>}
@@ -255,7 +237,6 @@ export function App() {
               key={result.seed}
               report={report}
               visible={verdict}
-              animate={!reducedMotion}
               onRetry={() => writeReport(raw)}
             />
           )}

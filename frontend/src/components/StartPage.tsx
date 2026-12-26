@@ -35,13 +35,12 @@ interface Props {
   onText(text: string): void;
   onFile(file: File): void;
   onSample(key: string): void;
-  animate: boolean;
   // where the visitor is on the flight and if the quiz is solved
   onFly(position: number, caught: boolean): void;
 }
 
 export function StartPage(props: Props) {
-  const { hidden, busy, error, onText, onFile, onSample, onFly, animate } = props;
+  const { hidden, busy, error, onText, onFile, onSample, onFly } = props;
   const page = useRef<HTMLElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -54,9 +53,10 @@ export function StartPage(props: Props) {
   }
 
   const move = useEffectEvent((flight: Flight, seconds: number) => {
-    if (hidden && step) setStep(0);
-    if (animate && !hidden) glide(flight, step, seconds);
-    else Object.assign(flight, { position: hidden ? 0 : step, speed: 0 });
+    if (hidden) {
+      Object.assign(flight, { position: 0, speed: 0 });
+      if (step) setStep(0);
+    } else glide(flight, step, seconds);
     onFly(flight.position, caught.current);
   });
   useEffect(() => {
