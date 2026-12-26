@@ -37,7 +37,7 @@ def find_campaigns(emails: list[ParsedEmail]) -> Sequence[int]:
 
 
 def find_groups(samples: list[Sample]) -> list[str]:
-    # own mail is grouped by sender so the model is tested on shops it never saw
+    # extra mail is grouped by sender so the model is tested on shops it never saw
     public = [sample.email for sample in samples if sample.source != "own"]
     campaigns = iter(find_campaigns(public))
     return [

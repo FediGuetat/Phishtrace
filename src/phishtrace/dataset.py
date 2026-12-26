@@ -26,7 +26,7 @@ LEGITIMATE = [
     "spamassassin/easy_ham_2",
     "spamassassin/hard_ham",
 ]
-# modern mail from our own inbox, optional because it is private
+# extra mail, optional
 OWN_MAIL = "own/*.mbox"
 MAX_PER_SENDER = 30
 

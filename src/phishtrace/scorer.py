@@ -1,6 +1,6 @@
 from phishtrace.rules import Finding, Severity
 
-# started as guesses then held up on the real mail in step 3
+# started as guesses then held up on real mail
 POINTS = {Severity.HIGH: 40, Severity.MEDIUM: 20, Severity.LOW: 10}
 
 

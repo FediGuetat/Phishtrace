@@ -6,7 +6,7 @@ services:
     env_file:
       - path: .env
         required: false
-    # the model stays out of the image because it learned from private emails
+    # the model is not part of the image so it cant leak with it
     volumes: ["./models:/app/models:ro"]
     read_only: true
     tmpfs: [/tmp]
