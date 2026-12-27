@@ -1,6 +1,16 @@
 # phishtrace
 
 [![tests](https://github.com/FediGuetat/Phishtrace/actions/workflows/tests.yml/badge.svg)](https://github.com/FediGuetat/Phishtrace/actions/workflows/tests.yml)
+[![deploy](https://github.com/FediGuetat/Phishtrace/actions/workflows/deploy.yml/badge.svg)](https://github.com/FediGuetat/Phishtrace/actions/workflows/deploy.yml)
+
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-000000?logo=threedotjs&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Azure](https://img.shields.io/badge/Azure-0078D4)
 
 **ai-powered phishing detection.** a full-stack cybersecurity project with my own machine learning model, a rule engine and an llm that explains the result.
 
@@ -9,8 +19,6 @@ paste a suspicious email and it tells you how likely it is phishing, and what ga
 **try it: [fediguetat.github.io/Phishtrace](https://fediguetat.github.io/Phishtrace/)** (the server sleeps when nobody visits, so your first own email can take up to a minute)
 
 ![demo](docs/demo.webp)
-
-`cybersecurity` `machine learning` `nlp` `llm` `explainable ai` `prompt injection defense` `rest api` `docker` `ci/cd` `azure` `webgl`
 
 ## why i made this
 
@@ -58,7 +66,7 @@ the emails come from attackers and anyone can use the api, so i had to protect t
 
 | what i did | why |
 |---|---|
-| rate limiting: 20 requests per minute per client | so one person or bot can't keep the server busy for everyone |
+| rate limiting: 20 requests per minute per client | so one person or bot can't keep the server busy for everyone. sending a fake ip address doesn't help, i tested it on the live server |
 | max 100 llm reports per day | so nobody can burn through my api key |
 | max 5 MB per email, counted while it comes in | the size a client claims can be a lie |
 | process isolation: every email is parsed in its own process with a time limit | a small broken email could freeze the whole app (denial of service) |
@@ -70,17 +78,46 @@ the emails come from attackers and anyone can use the api, so i had to protect t
 | strict cors: only my website can read the api's answers in a browser | other websites shouldn't use my api through their visitors |
 | html from an email is only shown as text (no xss) | the email could bring its own script |
 | dependency scanning on every push (pip-audit, npm audit) | a package i use can have a known hole. it already found one |
-| api key only in a `.env` file | so it never ends up on github |
+| api key and model are stored as secrets, never in the code or the docker image | so they never end up on github |
+| github has no azure password, it proves who it is with a short-lived token (oidc) | a password that doesn't exist can't be stolen |
+| that token only works from the main branch and only for this one app | if it gets misused, nothing else is reachable |
 | least privilege: container without admin rights, read-only files | if someone breaks in, they can't do much |
 
 ## how it works
 
-```
-email -> parser -> 8 rules  -> score 0-100 -> 3d website
-                -> ml model ->             -> llm report
+```mermaid
+flowchart LR
+  email --> parser
+  parser --> rules[8 rules]
+  parser --> model[ml model]
+  rules --> score[score 0-100]
+  model --> score
+  score --> website[3d website]
+  score --> report[llm report]
+  report --> website
 ```
 
 the higher of rules and model wins. the rules can say exactly why, the model catches what the rules miss.
+
+## where it runs
+
+| part | where | why |
+|---|---|---|
+| website | github pages | it's only files, so it's free and never sleeps |
+| rest api | azure container apps | runs my docker image and sleeps when nobody visits, so it costs almost nothing |
+| docker image | github container registry | azure downloads every new version from there |
+| api key and ml model | azure secrets | private, they are not in the repo and not in the public docker image |
+| the whole azure setup | [one bicep file](deploy/azure.bicep) | infrastructure as code: i can delete everything and build it again |
+
+after every push it goes online by itself, but only if all tests pass:
+
+```mermaid
+flowchart LR
+  push[git push] --> tests[221 tests + security scan]
+  tests --> image[docker image]
+  image --> azure[api on azure]
+  azure --> pages[website on github pages]
+```
 
 ## how i built it
 
@@ -92,13 +129,14 @@ the higher of rules and model wins. the rules can say exactly why, the model cat
 6. **website:** i wanted people to see the tricks, not read a boring list
 7. **attacked my own app:** sent it broken and huge emails, then fixed what broke
 8. **docker and ci:** same result on every computer, and every push gets tested
-9. **going online:** the api runs on azure, the website on github pages
+9. **going online:** api on azure, website on github pages, both update themselves after every push
 
 ## hard parts
 
 - **my model was cheating (data leakage).** 38% of the phishing in my test had an almost identical copy in the training data. now copies of the same campaign always stay together, so the numbers are honest
 - **one email could freeze the app.** a 40 KB email kept it busy for more than 25 seconds. that's why parsing has its own process now
 - **it learned a name instead of phishing.** the first name of the person who collected the dataset became a top phishing word. i only noticed because i can read the weights
+- **the server was asleep.** a free server sleeps when nobody visits and needs about 20 to 45 seconds to wake up. so the examples work without it, and the website wakes it up as soon as you open the page
 
 ## run
 
