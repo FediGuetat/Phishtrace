@@ -9,10 +9,14 @@ param modelBase64 string
 @secure()
 param geminiKey string
 
-resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
+resource environment 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: 'phishtrace-env'
   location: location
-  properties: {}
+  properties: {
+    // without this azure picks express, which has no secret files
+    environmentMode: 'WorkloadProfiles'
+    workloadProfiles: [{ name: 'Consumption', workloadProfileType: 'Consumption' }]
+  }
 }
 
 resource app 'Microsoft.App/containerApps@2024-03-01' = {
