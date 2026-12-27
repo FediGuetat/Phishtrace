@@ -77,11 +77,11 @@ app.add_middleware(
 
 
 def client_address(request: Request) -> str:
-    # behind a proxy every visitor has the address of the proxy, only name a header
-    # that the proxy always sets itself or visitors can fake it
+    # behind a proxy every visitor has the address of the proxy
     header = os.environ.get("CLIENT_ADDRESS_HEADER")
     if header and header in request.headers:
-        return request.headers[header]
+        # visitors can send this header too, the proxy adds the real address at the end
+        return request.headers.getlist(header)[-1].split(",")[-1].strip()
     return request.client.host if request.client else "unknown"
 
 

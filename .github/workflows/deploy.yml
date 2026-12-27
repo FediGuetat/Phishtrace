@@ -1,0 +1,79 @@
+name: deploy
+
+# only after all tests passed on main
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency: deploy
+
+env:
+  COMMIT: ${{ github.event.workflow_run.head_sha }}
+  IMAGE: ghcr.io/fediguetat/phishtrace
+
+jobs:
+  image:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - run: docker build -t "$IMAGE:$COMMIT" .
+      - run: docker push "$IMAGE:$COMMIT"
+
+  # skipped until the api exists and its address is saved in the repo settings
+  api:
+    if: vars.API_URL != ''
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az containerapp update -n phishtrace-api -g phishtrace --image "$IMAGE:$COMMIT" --output none
+
+  website:
+    if: vars.API_URL != ''
+    needs: api
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci && npm run build -- --base=/Phishtrace/
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist
+      - id: pages
+        uses: actions/deploy-pages@v5

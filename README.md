@@ -25,7 +25,7 @@ so i built something that shows you the exact trick, so next time you can spot i
 | llm report | explains the result in plain words, with structured output | gemini api |
 | rest api | connects everything, with input validation and rate limiting | fastapi, pydantic |
 | 3d website | a fingerprint drawn with my own shaders, every trick leaves a red mark | react, typescript, three.js, webgl / glsl |
-| testing + ci | 219 automated tests, run on every push | pytest, vitest, github actions |
+| testing + ci | 221 automated tests, run on every push | pytest, vitest, github actions |
 | containers | the whole app starts with one command | docker |
 
 ## the machine learning part

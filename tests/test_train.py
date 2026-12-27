@@ -1,3 +1,5 @@
+from base64 import b64encode
+
 import joblib
 import pytest
 
@@ -42,10 +44,19 @@ def test_model_learns_the_difference(features, emails, labels):
     assert phishing_probability(model, _email(LEGITIMATE)) < 0.5
 
 
-def test_saved_model_gives_the_same_answer(tmp_path, emails, labels):
+@pytest.mark.parametrize("as_text", [False, True])
+def test_saved_model_gives_the_same_answer(
+    tmp_path, monkeypatch, emails, labels, as_text
+):
     model = build_model(text_features()).fit(emails, labels)
     path = tmp_path / "model.joblib"
     joblib.dump(model, path)
+
+    if as_text:
+        text = tmp_path / "model.txt"
+        text.write_bytes(b64encode(path.read_bytes()))
+        monkeypatch.setenv("MODEL_BASE64_FILE", str(text))
+        path.unlink()
 
     loaded = load_model(path)
 

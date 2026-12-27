@@ -28,7 +28,7 @@ const KEYS: Record<string, number> = {
   End: QUIZ_STEP,
 };
 
-const WAKING = "The server is waking up. This can take up to two minutes…";
+const WAKING = "The server is waking up. This can take up to a minute…";
 
 interface Props {
   hidden: boolean;

@@ -92,8 +92,16 @@ def test_busy_server_says_so(client, monkeypatch):
         assert client.post("/analyze", content=RAW).status_code == 503
 
 
-@pytest.mark.parametrize("header, last", [("CF-Connecting-IP", 200), ("", 429)])
-def test_visitors_behind_a_proxy_are_counted_alone(client, monkeypatch, header, last):
+@pytest.mark.parametrize(
+    "header, addresses, last",
+    [
+        ("X-Forwarded-For", ("1.1.1.1", "2.2.2.2"), 200),
+        ("X-Forwarded-For", ("9.9.9.9, 1.1.1.1", "8.8.8.8, 1.1.1.1"), 429),
+        ("", ("1.1.1.1", "2.2.2.2"), 429),
+    ],
+    ids=["two visitors", "one visitor with fake addresses", "no proxy"],
+)
+def test_visitors_behind_a_proxy(client, monkeypatch, header, addresses, last):
     monkeypatch.setenv("CLIENT_ADDRESS_HEADER", header)
     monkeypatch.setattr(api, "requests_per_client", RateLimiter(1, 60))
 
@@ -101,9 +109,9 @@ def test_visitors_behind_a_proxy_are_counted_alone(client, monkeypatch, header, 
         client.post(
             "/analyze/url",
             json={"url": "a.com"},
-            headers={"CF-Connecting-IP": address},
+            headers={"X-Forwarded-For": address},
         ).status_code
-        for address in ("1.1.1.1", "2.2.2.2")
+        for address in addresses
     ]
 
     assert codes == [200, last]

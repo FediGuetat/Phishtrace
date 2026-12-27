@@ -9,7 +9,7 @@ export function Header({ fps, lampOn, onLamp, onHome }: Props) {
   return (
     <header>
       <button className="logo" title="Back to the start" onClick={onHome}>
-        <img src="/logo.svg" alt="" />
+        <img src={import.meta.env.BASE_URL + "logo.svg"} alt="" />
         Phishtrace
       </button>
       <button
