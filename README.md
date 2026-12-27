@@ -6,9 +6,11 @@
 
 paste a suspicious email and it tells you how likely it is phishing, and what gave it away.
 
+**try it: [fediguetat.github.io/Phishtrace](https://fediguetat.github.io/Phishtrace/)** (the server sleeps when nobody visits, so your first own email can take up to a minute)
+
 ![demo](docs/demo.webp)
 
-`cybersecurity` `machine learning` `nlp` `llm` `explainable ai` `prompt injection defense` `rest api` `docker` `ci` `webgl`
+`cybersecurity` `machine learning` `nlp` `llm` `explainable ai` `prompt injection defense` `rest api` `docker` `ci/cd` `azure` `webgl`
 
 ## why i made this
 
@@ -27,6 +29,7 @@ so i built something that shows you the exact trick, so next time you can spot i
 | 3d website | a fingerprint drawn with my own shaders, every trick leaves a red mark | react, typescript, three.js, webgl / glsl |
 | testing + ci | 221 automated tests, run on every push | pytest, vitest, github actions |
 | containers | the whole app starts with one command | docker |
+| cloud deployment | every push that passes the tests goes online by itself, without a stored password | azure container apps, bicep, github pages, oidc |
 
 ## the machine learning part
 
@@ -89,6 +92,7 @@ the higher of rules and model wins. the rules can say exactly why, the model cat
 6. **website:** i wanted people to see the tricks, not read a boring list
 7. **attacked my own app:** sent it broken and huge emails, then fixed what broke
 8. **docker and ci:** same result on every computer, and every push gets tested
+9. **going online:** the api runs on azure, the website on github pages
 
 ## hard parts
 
@@ -115,7 +119,7 @@ npm test
 ## roadmap
 
 - [ ] teach my dad to paste the email here BEFORE clicking on it
-- [ ] put it online
+- [x] put it online
 - [ ] "spot the phish" game
 - [ ] more languages, it only knows english for now
 
